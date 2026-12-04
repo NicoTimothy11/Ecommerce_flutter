@@ -1,5 +1,6 @@
+-- Safe to re-run.
 -- See ADR-0002. All or nothing; raises 'unavailable' if any item can't be bought.
-create function public.checkout(
+create or replace function public.checkout(
   p_listing_ids uuid[],
   p_address_id  uuid,
   p_card_brand  text,
@@ -46,7 +47,7 @@ begin
   return v_order;
 end $$;
 
-create function public.admin_set_banned(p_user_id uuid, p_banned boolean) returns void
+create or replace function public.admin_set_banned(p_user_id uuid, p_banned boolean) returns void
 language plpgsql security definer set search_path = '' as $$
 begin
   if not public.is_admin() then raise exception 'forbidden'; end if;

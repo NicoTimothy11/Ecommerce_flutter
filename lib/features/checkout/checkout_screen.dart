@@ -12,8 +12,8 @@ import '../../data/providers.dart';
 /// Kept in this feature file (not providers.dart) per the plan.
 final _checkoutListingsProvider =
     FutureProvider.family<List<Listing>, List<String>>(
-  (ref, ids) => ref.watch(listingRepoProvider).byIds(ids),
-);
+      (ref, ids) => ref.watch(listingRepoProvider).byIds(ids),
+    );
 
 /// The signed-in user's addresses (default first). Local to this feature file.
 final _addressesProvider = FutureProvider<List<Address>>(
@@ -69,29 +69,32 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   Future<void> _placeOrder() async {
     final form = _formKey.currentState;
     if (form == null || !form.validate()) return;
-    final selected = _selectedAddress(ref.read(_addressesProvider).value ?? <Address>[]);
+    final selected = _selectedAddress(
+      ref.read(_addressesProvider).value ?? <Address>[],
+    );
     if (selected == null || selected.id == null) return;
 
     setState(() => _busy = true);
     try {
-      final orderId = await ref.read(orderRepoProvider).checkout(
-        listingIds: _ids,
-        addressId: selected.id!,
-        card: CardInput(
-          number: _numberController.text,
-          expiry: _expiryController.text,
-          cvv: _cvvController.text,
-        ),
-      );
+      final orderId = await ref
+          .read(orderRepoProvider)
+          .checkout(
+            listingIds: _ids,
+            addressId: selected.id!,
+            card: CardInput(
+              number: _numberController.text,
+              expiry: _expiryController.text,
+              cvv: _cvvController.text,
+            ),
+          );
       if (!mounted) return;
       await ref.read(cartRepoProvider).removeMany(_ids);
       ref.invalidate(cartItemsProvider);
       ref.invalidate(ordersProvider);
       ref.invalidate(browseProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Order placed')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Order placed')));
       if (!mounted) return;
       context.go('/orders/$orderId');
     } on ListingsUnavailableException {
@@ -126,14 +129,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       context.go('/cart');
     } on NoAddressException {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please pick an address')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('Please pick an address')));
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Something went wrong')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Something went wrong')));
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -146,7 +148,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
 
     return addresses.when(
       loading: () => const Center(child: CircularProgressIndicator()),
-      error: (error, _) => _errorView(error, () => ref.invalidate(_addressesProvider)),
+      error: (error, _) =>
+          _errorView(error, () => ref.invalidate(_addressesProvider)),
       data: (addresses) => listings.when(
         loading: () => const Center(child: CircularProgressIndicator()),
         error: (error, _) => _errorView(
@@ -167,7 +170,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     List<Listing> listings,
   ) {
     final selected = _selectedAddress(addresses);
-    final total = listings.fold<double>(0, (sum, listing) => sum + listing.price);
+    final total = listings.fold<double>(
+      0,
+      (sum, listing) => sum + listing.price,
+    );
     final brand = _numberController.text.isNotEmpty
         ? cardBrand(_numberController.text)
         : '';
@@ -248,6 +254,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
           Widget thumbnail;
           if (listing.imageUrl != null) {
             thumbnail = Image.network(
+              errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported),
+
               listing.imageUrl!,
               width: 56,
               height: 56,
@@ -284,13 +292,13 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   }
 
   Widget _errorView(Object error, VoidCallback onRetry) => Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Text('$error'),
-            const SizedBox(height: 12),
-            FilledButton(onPressed: onRetry, child: const Text('Retry')),
-          ],
-        ),
-      );
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text('$error'),
+        const SizedBox(height: 12),
+        FilledButton(onPressed: onRetry, child: const Text('Retry')),
+      ],
+    ),
+  );
 }

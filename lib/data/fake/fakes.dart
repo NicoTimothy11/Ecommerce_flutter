@@ -4,10 +4,33 @@ import '../../core/card.dart';
 import '../exceptions.dart';
 import '../models.dart';
 import '../repositories.dart';
+import 'seed.dart';
 
-final class FakeAuthRepository implements AuthRepository {
+class FakeAuthRepository implements AuthRepository {
+  // In-memory only: accounts created in fake mode vanish when the app restarts.
+  final _passwords = <String, String>{'demo@demo.com': 'demo1234', 'admin@demo.com': 'admin1234'};
+  final _profiles = <String, Profile>{
+    'demo@demo.com': const Profile(id: 'u_demo', displayName: 'Demo Buyer', role: Role.customer, isBanned: false),
+    'admin@demo.com': const Profile(id: 'u_admin', displayName: 'Admin', role: Role.admin, isBanned: false),
+  };
   Profile? _profile;
   final _changes = StreamController<Profile?>.broadcast();
+
+  Profile? get current => _profile;
+
+  /// Everyone the admin screen can see (seeded sellers + registered accounts).
+  List<Profile> get allProfiles => [...seedSellers, ..._profiles.values];
+
+  void setBanned(String id, bool banned) {
+    for (final e in _profiles.entries.toList()) {
+      if (e.value.id == id) _profiles[e.key] = _copy(e.value, isBanned: banned);
+    }
+  }
+
+  void _set(Profile? p) {
+    _profile = p;
+    _changes.add(p);
+  }
 
   @override
   Stream<Profile?> watchProfile() async* {
@@ -16,41 +39,93 @@ final class FakeAuthRepository implements AuthRepository {
   }
 
   @override
-  Future<void> signInWithGoogle() async {
-    _profile = const Profile(
-      id: 'me',
-      displayName: 'Demo User',
-      avatarUrl: null,
+  Future<void> signInWithGoogle() async => _set(const Profile(
+        id: 'me',
+        displayName: 'Demo User',
+        role: Role.customer,
+        isBanned: false,
+      ));
+
+  @override
+  Future<void> signInWithEmail(String email, String password) async {
+    final key = email.trim().toLowerCase();
+    if (_passwords[key] != password) throw AuthFailedException('Invalid email or password');
+    _set(_profiles[key]);
+  }
+
+  @override
+  Future<void> signUpWithEmail(String email, String password) async {
+    final key = email.trim().toLowerCase();
+    if (_passwords.containsKey(key)) throw AuthFailedException('An account with this email already exists');
+    _passwords[key] = password;
+    _profiles[key] = Profile(
+      id: 'u_$key',
+      displayName: key.split('@').first,
       role: Role.customer,
       isBanned: false,
     );
-    _changes.add(_profile);
+    _set(_profiles[key]);
   }
 
   @override
-  Future<void> signOut() async {
-    _profile = null;
-    _changes.add(_profile);
-  }
+  Future<void> signOut() async => _set(null);
 
   @override
   Future<void> updateDisplayName(String name) async {
-    if (_profile == null) throw Exception('not signed in');
-    _profile = Profile(
-      id: _profile!.id,
-      displayName: name.trim(),
-      avatarUrl: _profile!.avatarUrl,
-      role: _profile!.role,
-      isBanned: _profile!.isBanned,
-    );
-    _changes.add(_profile);
+    final p = _profile;
+    if (p == null) throw Exception('not signed in');
+    final updated = _copy(p, displayName: name.trim());
+    for (final e in _profiles.entries.toList()) {
+      if (e.value.id == p.id) _profiles[e.key] = updated;
+    }
+    _set(updated);
   }
+
+  static Profile _copy(Profile p, {String? displayName, bool? isBanned}) => Profile(
+        id: p.id,
+        displayName: displayName ?? p.displayName,
+        avatarUrl: p.avatarUrl,
+        role: p.role,
+        isBanned: isBanned ?? p.isBanned,
+      );
 }
 
+Listing _withStatus(Listing l, ListingStatus s) => Listing(
+      id: l.id,
+      sellerId: l.sellerId,
+      sellerName: l.sellerName,
+      sellerAvatarUrl: l.sellerAvatarUrl,
+      title: l.title,
+      description: l.description,
+      price: l.price,
+      category: l.category,
+      condition: l.condition,
+      imageUrl: l.imageUrl,
+      status: s,
+      createdAt: l.createdAt,
+    );
+
 class FakeListingRepository implements ListingRepository {
-  FakeListingRepository({List<Listing> seed = const []}) : _listings = [...seed];
+  FakeListingRepository({List<Listing> seed = const [], this.currentUser})
+      : _listings = [...seed];
 
   final List<Listing> _listings;
+  final _viewed = <String>[];
+
+  /// Who is "signed in", so new listings get the right seller.
+  final Profile? Function()? currentUser;
+
+  List<Listing> get all => List.unmodifiable(_listings);
+
+  void markSold(Iterable<String> ids) {
+    for (var i = 0; i < _listings.length; i++) {
+      if (ids.contains(_listings[i].id)) {
+        _listings[i] = _withStatus(_listings[i], ListingStatus.sold);
+      }
+    }
+  }
+
+  static int _newestFirst(Listing a, Listing b) => b.createdAt.compareTo(a.createdAt);
 
   @override
   Future<BrowseResult> browse({String? query, ListingCategory? category}) async {
@@ -60,7 +135,8 @@ class FakeListingRepository implements ListingRepository {
         .where((l) => l.status == ListingStatus.active)
         .where((l) => category == null || l.category == category)
         .where((l) => l.title.toLowerCase().contains(lower))
-        .toList();
+        .toList()
+      ..sort(_newestFirst);
     return BrowseResult(listings: result, fromCache: false);
   }
 
@@ -71,13 +147,13 @@ class FakeListingRepository implements ListingRepository {
   }
 
   @override
-  Future<List<Listing>> bySeller(String sellerId,
-      {bool activeOnly = true}) async {
+  Future<List<Listing>> bySeller(String sellerId, {bool activeOnly = true}) async {
     await Future.delayed(const Duration(milliseconds: 300));
     return _listings
         .where((l) => l.sellerId == sellerId)
         .where((l) => !activeOnly || l.status == ListingStatus.active)
-        .toList();
+        .toList()
+      ..sort(_newestFirst);
   }
 
   @override
@@ -92,16 +168,18 @@ class FakeListingRepository implements ListingRepository {
   @override
   Future<Listing> create(NewListing draft) async {
     await Future.delayed(const Duration(milliseconds: 300));
+    final me = currentUser?.call();
     final l = Listing(
       id: 'l${_listings.length + 1}',
-      sellerId: 'me',
-      sellerName: 'Demo User',
+      sellerId: me?.id ?? 'me',
+      sellerName: me?.displayName ?? 'Demo User',
       title: draft.title,
       description: draft.description,
       price: draft.price,
       category: draft.category,
       condition: draft.condition,
-      imageUrl: draft.imagePath,
+      // The picked photo is a local file path, which Image.network can't load.
+      imageUrl: 'https://placehold.co/600x600/png?text=${Uri.encodeQueryComponent(draft.title)}',
       status: ListingStatus.active,
       createdAt: DateTime.now(),
     );
@@ -111,14 +189,23 @@ class FakeListingRepository implements ListingRepository {
 
   @override
   Future<void> remove(String id) async {
-    _listings.removeWhere((l) => l.id == id);
+    for (var i = 0; i < _listings.length; i++) {
+      if (_listings[i].id == id) _listings[i] = _withStatus(_listings[i], ListingStatus.removed);
+    }
   }
 
   @override
-  Future<void> markViewed(Listing listing) async {}
+  Future<void> markViewed(Listing listing) async {
+    _viewed
+      ..remove(listing.id)
+      ..insert(0, listing.id);
+  }
 
   @override
-  Future<List<Listing>> recentlyViewed() async => [];
+  Future<List<Listing>> recentlyViewed() async => [
+        for (final id in _viewed.take(10))
+          ..._listings.where((l) => l.id == id && l.status == ListingStatus.active),
+      ];
 }
 
 class FakeCartRepository implements CartRepository {
@@ -164,69 +251,59 @@ class FakeCartRepository implements CartRepository {
   }
 }
 
-final class FakeAddressRepository implements AddressRepository {
+class FakeAddressRepository implements AddressRepository {
   final _items = <Address>[];
 
   @override
   Future<List<Address>> mine() async => List.from(_items);
 
+  Address _with(Address a, {String? id, bool? isDefault}) => Address(
+        id: id ?? a.id,
+        label: a.label,
+        recipientName: a.recipientName,
+        phone: a.phone,
+        street: a.street,
+        city: a.city,
+        postalCode: a.postalCode,
+        isDefault: isDefault ?? a.isDefault,
+      );
+
   @override
   Future<Address> save(Address address) async {
     if (address.id == null) {
-      final a = Address(
-        label: address.label,
-        recipientName: address.recipientName,
-        phone: address.phone,
-        street: address.street,
-        city: address.city,
-        postalCode: address.postalCode,
-        isDefault: _items.isEmpty,
-      );
+      final a = _with(address, id: 'a${DateTime.now().microsecondsSinceEpoch}', isDefault: _items.isEmpty);
       _items.add(a);
       return a;
     }
     final idx = _items.indexWhere((a) => a.id == address.id);
-    if (idx >= 0) _items[idx] = address;
-    return address;
+    if (idx >= 0) _items[idx] = _with(address, isDefault: _items[idx].isDefault);
+    return _items[idx];
   }
 
   @override
-  Future<void> delete(String id) async {
-    _items.removeWhere((a) => a.id == id);
-  }
+  Future<void> delete(String id) async => _items.removeWhere((a) => a.id == id);
 
   @override
   Future<void> setDefault(String id) async {
-    final target = _items.firstWhere((a) => a.id == id);
-    final others = _items.where((a) => a.id != id).toList();
-    _items
-      ..clear()
-      ..addAll(others.map((a) => Address(
-            id: a.id,
-            label: a.label,
-            recipientName: a.recipientName,
-            phone: a.phone,
-            street: a.street,
-            city: a.city,
-            postalCode: a.postalCode,
-            isDefault: false,
-          )))
-      ..add(Address(
-        id: target.id,
-        label: target.label,
-        recipientName: target.recipientName,
-        phone: target.phone,
-        street: target.street,
-        city: target.city,
-        postalCode: target.postalCode,
-        isDefault: true,
-      ));
+    for (var i = 0; i < _items.length; i++) {
+      _items[i] = _with(_items[i], isDefault: _items[i].id == id);
+    }
   }
 }
 
-final class FakeOrderRepository implements OrderRepository {
+class FakeOrderRepository implements OrderRepository {
+  FakeOrderRepository({
+    required this.listings,
+    required this.addresses,
+    this.currentUser,
+  });
+
+  final FakeListingRepository listings;
+  final FakeAddressRepository addresses;
+  final Profile? Function()? currentUser;
   final _orders = <Order>[];
-  final _listingRepo = FakeListingRepository();
+
+  List<Order> get all => List.unmodifiable(_orders);
 
   @override
   Future<String> checkout({
@@ -235,59 +312,73 @@ final class FakeOrderRepository implements OrderRepository {
     required CardInput card,
   }) async {
     await Future.delayed(const Duration(milliseconds: 300));
-    final listings = _listingRepo._listings
-        .where((l) => listingIds.contains(l.id))
-        .toList();
-    if (listings.length != listingIds.length ||
-        listings.any((l) => l.status != ListingStatus.active)) {
+    final found = listings.all.where((l) => listingIds.contains(l.id)).toList();
+    if (found.length != listingIds.length ||
+        found.any((l) => l.status != ListingStatus.active)) {
       throw ListingsUnavailableException();
     }
+    final addr = (await addresses.mine()).firstWhere(
+      (a) => a.id == addressId,
+      orElse: () => throw NoAddressException(),
+    );
     final id = 'o${_orders.length + 1}';
-    final items = listings.map((l) => OrderItem(
-          id: 'oi${_orders.length + 1}',
-          listingId: l.id,
-          sellerId: l.sellerId,
-          title: l.title,
-          price: l.price,
-          imageUrl: l.imageUrl,
-          reviewed: false,
-        )).toList();
-    final total = listings.fold<double>(0, (a, b) => a + b.price);
     _orders.add(Order(
       id: id,
-      buyerId: 'me',
-      total: total,
+      buyerId: currentUser?.call()?.id ?? 'me',
+      total: found.fold<double>(0, (a, b) => a + b.price),
       cardBrand: cardBrand(card.number),
       cardLast4: cardLast4(card.number),
-      shipRecipientName: 'Demo',
-      shipPhone: '000',
-      shipStreet: '1 Main St',
-      shipCity: 'City',
-      shipPostalCode: '1000',
+      shipRecipientName: addr.recipientName,
+      shipPhone: addr.phone,
+      shipStreet: addr.street,
+      shipCity: addr.city,
+      shipPostalCode: addr.postalCode,
       createdAt: DateTime.now(),
-      items: items,
+      items: [
+        for (final l in found)
+          OrderItem(
+            id: '$id-${l.id}',
+            listingId: l.id,
+            sellerId: l.sellerId,
+            title: l.title,
+            price: l.price,
+            imageUrl: l.imageUrl,
+            reviewed: false,
+          ),
+      ],
     ));
-    for (final l in listings) {
-      l.status; // mark sold would be here
-    }
+    listings.markSold(listingIds);
     return id;
   }
 
   @override
-  Future<List<Order>> mine() async => List.from(_orders);
+  Future<List<Order>> mine() async {
+    final me = currentUser?.call()?.id ?? 'me';
+    return _orders.where((o) => o.buyerId == me).toList().reversed.toList();
+  }
 
   @override
-  Future<Order> getById(String id) async =>
-      _orders.firstWhere((o) => o.id == id);
+  Future<Order> getById(String id) async => _orders.firstWhere((o) => o.id == id);
 }
 
 class FakeReviewRepository implements ReviewRepository {
-  @override
-  Future<List<Review>> forSeller(String sellerId) async => [];
+  FakeReviewRepository({List<Review> seed = const []}) : _reviews = [...seed];
+
+  final List<Review> _reviews;
 
   @override
-  Future<SellerRating> ratingFor(String sellerId) async =>
-      const SellerRating(average: 0, count: 0);
+  Future<List<Review>> forSeller(String sellerId) async =>
+      _reviews.where((r) => r.sellerId == sellerId).toList();
+
+  @override
+  Future<SellerRating> ratingFor(String sellerId) async {
+    final rs = await forSeller(sellerId);
+    if (rs.isEmpty) return const SellerRating(average: 0, count: 0);
+    return SellerRating(
+      average: rs.fold<int>(0, (a, r) => a + r.rating) / rs.length,
+      count: rs.length,
+    );
+  }
 
   @override
   Future<void> submit({
@@ -295,19 +386,34 @@ class FakeReviewRepository implements ReviewRepository {
     required String sellerId,
     required int rating,
     required String comment,
-  }) async {}
+  }) async {
+    _reviews.add(Review(
+      id: 'r${_reviews.length + 100}',
+      sellerId: sellerId,
+      reviewerName: 'You',
+      rating: rating,
+      comment: comment,
+      createdAt: DateTime.now(),
+    ));
+  }
 }
 
-final class FakeAdminRepository implements AdminRepository {
-  @override
-  Future<List<Listing>> allListings() async => [];
+class FakeAdminRepository implements AdminRepository {
+  FakeAdminRepository({required this.auth, required this.listings, required this.orders});
+
+  final FakeAuthRepository auth;
+  final FakeListingRepository listings;
+  final FakeOrderRepository orders;
 
   @override
-  Future<List<Order>> allOrders() async => [];
+  Future<List<Listing>> allListings() async => listings.all.toList();
 
   @override
-  Future<List<Profile>> allProfiles() async => [];
+  Future<List<Order>> allOrders() async => orders.all.toList();
 
   @override
-  Future<void> setBanned(String userId, bool banned) async {}
+  Future<List<Profile>> allProfiles() async => auth.allProfiles;
+
+  @override
+  Future<void> setBanned(String userId, bool banned) async => auth.setBanned(userId, banned);
 }

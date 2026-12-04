@@ -6,17 +6,20 @@ import '../../core/format.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
 
-final listingDetailProvider =
-    FutureProvider.family<Listing, String>((ref, id) => ref.watch(listingRepoProvider).getById(id));
+final listingDetailProvider = FutureProvider.family<Listing, String>(
+  (ref, id) => ref.watch(listingRepoProvider).getById(id),
+);
 
 final sellerRatingProvider = FutureProvider.family<SellerRating, String>(
-    (ref, sellerId) => ref.watch(reviewRepoProvider).ratingFor(sellerId));
+  (ref, sellerId) => ref.watch(reviewRepoProvider).ratingFor(sellerId),
+);
 
 class ListingDetailScreen extends ConsumerStatefulWidget {
   const ListingDetailScreen({super.key});
 
   @override
-  ConsumerState<ListingDetailScreen> createState() => _ListingDetailScreenState();
+  ConsumerState<ListingDetailScreen> createState() =>
+      _ListingDetailScreenState();
 }
 
 class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
@@ -27,14 +30,12 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
       await ref.read(cartRepoProvider).add(listing);
       ref.invalidate(cartItemsProvider);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Added to cart')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Added to cart')));
     } catch (_) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Something went wrong')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Something went wrong')));
     }
   }
 
@@ -67,10 +68,8 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
             ],
           ),
         ),
-        data: (listing) => _ListingContent(
-          listing: listing,
-          onAddToCart: _addToCart,
-        ),
+        data: (listing) =>
+            _ListingContent(listing: listing, onAddToCart: _addToCart),
       ),
     );
   }
@@ -129,13 +128,26 @@ class _ListingContent extends ConsumerWidget {
                   height: 240,
                   width: double.infinity,
                   child: listing.imageUrl != null
-                      ? Image.network(listing.imageUrl!, fit: BoxFit.cover)
-                      : const Center(child: Icon(Icons.image_not_supported, size: 64)),
+                      ? Image.network(
+                          errorBuilder: (_, _, _) =>
+                              const Icon(Icons.image_not_supported),
+                          listing.imageUrl!,
+                          fit: BoxFit.cover,
+                        )
+                      : const Center(
+                          child: Icon(Icons.image_not_supported, size: 64),
+                        ),
                 ),
                 const SizedBox(height: 16),
-                Text(listing.title, style: Theme.of(context).textTheme.headlineSmall),
+                Text(
+                  listing.title,
+                  style: Theme.of(context).textTheme.headlineSmall,
+                ),
                 const SizedBox(height: 8),
-                Text(formatMoney(listing.price), style: Theme.of(context).textTheme.titleLarge),
+                Text(
+                  formatMoney(listing.price),
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
                 const SizedBox(height: 8),
                 Text('Condition: ${listing.condition.name}'),
                 Text('Category: ${listing.category.name}'),
@@ -148,7 +160,9 @@ class _ListingContent extends ConsumerWidget {
                     backgroundImage: listing.sellerAvatarUrl != null
                         ? NetworkImage(listing.sellerAvatarUrl!)
                         : null,
-                    child: listing.sellerAvatarUrl == null ? const Icon(Icons.person) : null,
+                    child: listing.sellerAvatarUrl == null
+                        ? const Icon(Icons.person)
+                        : null,
                   ),
                   title: Text(listing.sellerName),
                   subtitle: Text(

@@ -188,6 +188,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
             const SizedBox(height: 16),
             const Text('Condition', style: TextStyle(fontWeight: FontWeight.bold)),
             SegmentedButton<Condition>(
+              emptySelectionAllowed: true,
               segments: Condition.values.map((condition) {
                 return ButtonSegment<Condition>(
                   value: condition,
@@ -196,7 +197,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
               }).toList(),
               selected: _condition != null ? <Condition>{_condition!} : {},
               onSelectionChanged: (selection) {
-                setState(() => _condition = selection.single);
+                setState(() => _condition = selection.isEmpty ? null : selection.single);
               },
             ),
             const SizedBox(height: 16),

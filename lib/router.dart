@@ -20,13 +20,12 @@ import '../features/profile/profile_screen.dart';
 import '../features/sell/sell_screen.dart';
 import '../features/seller/seller_screen.dart';
 
-/// The go_router configuration, rebuilt from [profileProvider] so the shell
-/// branches and redirects recompute whenever the profile loads or changes.
+/// Built once: rebuilding the GoRouter on every profile emission (token refresh,
+/// profile edit...) reset navigation to '/', so the router listens to the profile
+/// via refreshListenable and reads it inside redirect instead.
 final goRouterProvider = Provider<GoRouter>((ref) {
-  final profileAsync = ref.watch(profileProvider);
-  final profile =
-      profileAsync.isLoading || profileAsync.hasError ? null : profileAsync.value;
-  final isAdmin = profile?.role == Role.admin;
+  final refresh = ValueNotifier<int>(0);
+  ref.listen(profileProvider, (_, _) => refresh.value++);
 
   final branches = <StatefulShellBranch>[
     StatefulShellBranch(
@@ -54,16 +53,18 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         GoRoute(path: '/orders/:id', builder: (context, state) => const OrderDetailScreen()),
       ],
     ),
-    if (isAdmin)
-      StatefulShellBranch(
-        routes: [GoRoute(path: '/admin', builder: (context, state) => const AdminScreen())],
-      ),
+    // Always present; non-admins are redirected away and don't get a tab.
+    StatefulShellBranch(
+      routes: [GoRoute(path: '/admin', builder: (context, state) => const AdminScreen())],
+    ),
   ];
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: '/',
+    refreshListenable: refresh,
     redirect: (BuildContext context, GoRouterState state) {
       // Stay where we are until the profile has loaded.
+      final profileAsync = ref.read(profileProvider);
       if (profileAsync.isLoading || profileAsync.hasError) return null;
 
       final current = profileAsync.value;
@@ -106,16 +107,21 @@ final goRouterProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  ref.onDispose(() {
+    router.dispose();
+    refresh.dispose();
+  });
+  return router;
 });
 
 /// App shell with the bottom [NavigationBar] mirroring the shell branches.
-class _AppShell extends StatelessWidget {
+class _AppShell extends ConsumerWidget {
   const _AppShell({required this.navigationShell});
   final StatefulNavigationShell navigationShell;
 
   @override
-  Widget build(BuildContext context) {
-    final branches = navigationShell.route.branches;
+  Widget build(BuildContext context, WidgetRef ref) {
+    final isAdmin = ref.watch(profileProvider).value?.role == Role.admin;
     return Scaffold(
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
@@ -129,7 +135,7 @@ class _AppShell extends StatelessWidget {
             label: 'Cart',
           ),
           const NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
-          if (branches.length == 5)
+          if (isAdmin)
             const NavigationDestination(
               icon: Icon(Icons.admin_panel_settings),
               label: 'Admin',

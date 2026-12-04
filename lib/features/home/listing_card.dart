@@ -21,8 +21,15 @@ class ListingCard extends StatelessWidget {
             AspectRatio(
               aspectRatio: 1,
               child: listing.imageUrl != null
-                  ? Image.network(listing.imageUrl!, fit: BoxFit.cover)
-                  : const Center(child: Icon(Icons.image_not_supported, size: 40)),
+                  ? Image.network(
+                      errorBuilder: (_, _, _) =>
+                          const Icon(Icons.image_not_supported),
+                      listing.imageUrl!,
+                      fit: BoxFit.cover,
+                    )
+                  : const Center(
+                      child: Icon(Icons.image_not_supported, size: 40),
+                    ),
             ),
             Padding(
               padding: const EdgeInsets.all(8),

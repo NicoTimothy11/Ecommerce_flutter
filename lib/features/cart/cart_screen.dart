@@ -50,6 +50,8 @@ class _CartScreenState extends ConsumerState<CartScreen> {
     Widget thumbnail;
     if (item.imageUrl != null) {
       thumbnail = Image.network(
+        errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported),
+
         item.imageUrl!,
         width: 56,
         height: 56,

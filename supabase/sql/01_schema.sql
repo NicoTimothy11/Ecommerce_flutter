@@ -1,6 +1,7 @@
+-- Safe to re-run: every statement is IF NOT EXISTS / OR REPLACE.
 -- Profiles. id = auth.users.id for real users.
 -- No FK to auth.users on purpose: seeded fake Sellers have no auth account.
-create table public.profiles (
+create table if not exists public.profiles (
   id           uuid primary key,
   display_name text not null default 'New user' check (char_length(display_name) between 1 and 50),
   avatar_url   text,
@@ -9,7 +10,7 @@ create table public.profiles (
   created_at   timestamptz not null default now()
 );
 
-create table public.listings (
+create table if not exists public.listings (
   id          uuid primary key default gen_random_uuid(),
   seller_id   uuid not null default auth.uid() references public.profiles(id),
   title       text not null check (char_length(title) between 3 and 80),
@@ -21,10 +22,10 @@ create table public.listings (
   status      text not null default 'active' check (status in ('active','sold','removed')),
   created_at  timestamptz not null default now()
 );
-create index listings_active_newest on public.listings (created_at desc) where status = 'active';
-create index listings_seller on public.listings (seller_id);
+create index if not exists listings_active_newest on public.listings (created_at desc) where status = 'active';
+create index if not exists listings_seller on public.listings (seller_id);
 
-create table public.addresses (
+create table if not exists public.addresses (
   id             uuid primary key default gen_random_uuid(),
   user_id        uuid not null default auth.uid() references public.profiles(id) on delete cascade,
   label          text not null default 'Home',
@@ -37,9 +38,9 @@ create table public.addresses (
   created_at     timestamptz not null default now()
 );
 -- At most one default Address per user.
-create unique index addresses_one_default on public.addresses (user_id) where is_default;
+create unique index if not exists addresses_one_default on public.addresses (user_id) where is_default;
 
-create table public.orders (
+create table if not exists public.orders (
   id                  uuid primary key default gen_random_uuid(),
   buyer_id            uuid not null references public.profiles(id),
   status              text not null default 'paid' check (status in ('paid')),
@@ -53,9 +54,9 @@ create table public.orders (
   ship_postal_code    text not null,
   created_at          timestamptz not null default now()
 );
-create index orders_buyer on public.orders (buyer_id, created_at desc);
+create index if not exists orders_buyer on public.orders (buyer_id, created_at desc);
 
-create table public.order_items (
+create table if not exists public.order_items (
   id         uuid primary key default gen_random_uuid(),
   order_id   uuid not null references public.orders(id) on delete cascade,
   listing_id uuid not null references public.listings(id),
@@ -65,10 +66,10 @@ create table public.order_items (
   image_url  text
 );
 -- A Listing can be sold only once (backs up the checkout lock).
-create unique index order_items_listing_once on public.order_items (listing_id);
-create index order_items_seller on public.order_items (seller_id);
+create unique index if not exists order_items_listing_once on public.order_items (listing_id);
+create index if not exists order_items_seller on public.order_items (seller_id);
 
-create table public.reviews (
+create table if not exists public.reviews (
   id            uuid primary key default gen_random_uuid(),
   seller_id     uuid not null references public.profiles(id),
   reviewer_id   uuid not null default auth.uid() references public.profiles(id),
@@ -77,9 +78,9 @@ create table public.reviews (
   comment       text not null default '' check (char_length(comment) <= 500),
   created_at    timestamptz not null default now()
 );
-create index reviews_seller on public.reviews (seller_id, created_at desc);
+create index if not exists reviews_seller on public.reviews (seller_id, created_at desc);
 
-create view public.seller_ratings with (security_invoker = true) as
+create or replace view public.seller_ratings with (security_invoker = true) as
   select seller_id,
          round(avg(rating)::numeric, 1) as average,
          count(*)::int                  as review_count

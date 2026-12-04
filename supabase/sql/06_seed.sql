@@ -1,3 +1,4 @@
+-- Safe to re-run: fixed ids + ON CONFLICT DO NOTHING (run after 01-05).
 -- Seed data (run after SQL 01-05)
 insert into public.profiles (id, display_name, avatar_url) values
   ('00000000-0000-0000-0000-000000000001', 'Alex Rivera', 'https://ui-avatars.com/api/?format=png&name=Alex+Rivera'),
@@ -7,8 +8,20 @@ insert into public.profiles (id, display_name, avatar_url) values
   ('00000000-0000-0000-0000-000000000005', 'Robin Tan',   'https://ui-avatars.com/api/?format=png&name=Robin+Tan')
 on conflict (id) do nothing;
 
-insert into public.listings (seller_id, title, description, price, category, condition, image_url, created_at)
-select ('00000000-0000-0000-0000-00000000000' || s)::uuid, t, d, p, c, cond,
+-- Clean up copies left by earlier seed runs (random ids), only for the fake sellers
+-- and only rows nobody has bought / reviewed through the app.
+delete from public.listings l
+where l.seller_id::text like '00000000-0000-0000-0000-00000000000_'
+  and l.id::text not like '10000000-%'
+  and not exists (select 1 from public.order_items oi where oi.listing_id = l.id);
+delete from public.reviews r
+where r.order_item_id is null
+  and r.reviewer_id::text like '00000000-0000-0000-0000-00000000000_'
+  and r.id::text not like '20000000-%';
+
+insert into public.listings (id, seller_id, title, description, price, category, condition, image_url, created_at)
+select ('10000000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,
+       ('00000000-0000-0000-0000-00000000000' || s)::uuid, t, d, p, c, cond,
        'https://placehold.co/600x600/png?text=' || replace(t, ' ', '+'),
        now() - make_interval(hours => n)
 from (values
@@ -30,11 +43,13 @@ from (values
   (16, 1, 'Basketball',                  'Indoor/outdoor, holds air well.',                               8,   'sports',      'fair'),
   (17, 2, 'Acoustic Guitar',             'With strap and spare strings.',                                 90,  'other',       'good'),
   (18, 3, 'Board Game Bundle',           'Three games, all pieces included.',                             28,  'other',       'good')
-) as v(n, s, t, d, p, c, cond);
+) as v(n, s, t, d, p, c, cond)
+on conflict (id) do nothing;
 
 -- Fake Reviews (no order_item_id). Reviewer is another fake Seller.
-insert into public.reviews (seller_id, reviewer_id, rating, comment, created_at)
-select ('00000000-0000-0000-0000-00000000000' || s)::uuid,
+insert into public.reviews (id, seller_id, reviewer_id, rating, comment, created_at)
+select ('20000000-0000-0000-0000-0000000000' || lpad(n::text, 2, '0'))::uuid,
+       ('00000000-0000-0000-0000-00000000000' || s)::uuid,
        ('00000000-0000-0000-0000-00000000000' || r)::uuid,
        rating, comment, now() - make_interval(days => n)
 from (values
@@ -53,4 +68,5 @@ from (values
   (13, 5, 2, 5, 'Great seller, quick to respond.'),
   (14, 5, 4, 5, 'Shoes still have plenty of life.'),
   (15, 5, 1, 4, 'Nice lamp.')
-) as v(n, s, r, rating, comment);
+) as v(n, s, r, rating, comment)
+on conflict (id) do nothing;

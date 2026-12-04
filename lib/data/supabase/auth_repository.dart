@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../exceptions.dart';
 import '../local/db.dart';
 import '../models.dart';
 import '../repositories.dart';
@@ -25,6 +26,28 @@ class SupabaseAuthRepository implements AuthRepository {
       redirectTo: kAuthRedirect,
       authScreenLaunchMode: LaunchMode.externalApplication,
     );
+  }
+
+  @override
+  Future<void> signInWithEmail(String email, String password) => _guard(
+      () => _db.auth.signInWithPassword(email: email.trim(), password: password));
+
+  @override
+  Future<void> signUpWithEmail(String email, String password) => _guard(() async {
+        final res = await _db.auth.signUp(email: email.trim(), password: password);
+        if (res.session == null) {
+          throw AuthFailedException(
+              'Account created, but Supabase still requires email confirmation. '
+              'Turn off "Confirm email" under Authentication > Providers > Email.');
+        }
+      });
+
+  Future<void> _guard(Future<void> Function() body) async {
+    try {
+      await body();
+    } on AuthException catch (e) {
+      throw AuthFailedException(e.message);
+    }
   }
 
   @override

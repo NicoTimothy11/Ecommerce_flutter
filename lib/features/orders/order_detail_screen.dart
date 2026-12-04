@@ -7,9 +7,9 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 
 /// Loads one order by id. Read-only (Admin) when the route `extra` is `true`.
-final orderDetailProvider =
-    FutureProvider.family<Order, String>((ref, id) =>
-        ref.watch(orderRepoProvider).getById(id));
+final orderDetailProvider = FutureProvider.family<Order, String>(
+  (ref, id) => ref.watch(orderRepoProvider).getById(id),
+);
 
 class OrderDetailScreen extends ConsumerStatefulWidget {
   const OrderDetailScreen({super.key});
@@ -66,14 +66,19 @@ class _OrderDetailScreenState extends ConsumerState<OrderDetailScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Review seller', style: Theme.of(context).textTheme.titleLarge),
+              Text(
+                'Review seller',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
               const SizedBox(height: 12),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: List.generate(5, (index) {
                   final rating = index + 1;
                   return IconButton(
-                    icon: Icon(rating <= stars ? Icons.star : Icons.star_border),
+                    icon: Icon(
+                      rating <= stars ? Icons.star : Icons.star_border,
+                    ),
                     onPressed: () => setState(() => stars = rating),
                   );
                 }),
@@ -163,16 +168,18 @@ class _OrderContent extends StatelessWidget {
         children: [
           Text('Items', style: Theme.of(context).textTheme.titleMedium),
           const SizedBox(height: 8),
-          ...order.items
-              .map(
-                (item) => _OrderItemRow(
-                  item: item,
-                  readOnly: readOnly,
-                  onReview: onReview,
-                ),
-              ),
+          ...order.items.map(
+            (item) => _OrderItemRow(
+              item: item,
+              readOnly: readOnly,
+              onReview: onReview,
+            ),
+          ),
           const SizedBox(height: 24),
-          Text('Shipping address', style: Theme.of(context).textTheme.titleMedium),
+          Text(
+            'Shipping address',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
           const SizedBox(height: 8),
           Text(order.shipRecipientName),
           Text(order.shipPhone),
@@ -188,9 +195,8 @@ class _OrderContent extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             formatMoney(order.total),
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(fontWeight: FontWeight.bold),
           ),
         ],
       ),
@@ -214,6 +220,8 @@ class _OrderItemRow extends StatelessWidget {
     return ListTile(
       leading: item.imageUrl != null
           ? Image.network(
+              errorBuilder: (_, _, _) => const Icon(Icons.image_not_supported),
+
               item.imageUrl!,
               width: 48,
               height: 48,
@@ -225,11 +233,11 @@ class _OrderItemRow extends StatelessWidget {
       trailing: readOnly
           ? null
           : (item.reviewed
-              ? const Text('Reviewed ✓')
-              : TextButton(
-                  onPressed: () => onReview(item),
-                  child: const Text('Review seller'),
-                )),
+                ? const Text('Reviewed ✓')
+                : TextButton(
+                    onPressed: () => onReview(item),
+                    child: const Text('Review seller'),
+                  )),
     );
   }
 }

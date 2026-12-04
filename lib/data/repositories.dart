@@ -4,6 +4,10 @@ abstract class AuthRepository {
   /// null = signed out. Re-reads the Profile each time it is listened to.
   Stream<Profile?> watchProfile();
   Future<void> signInWithGoogle();
+  Future<void> signInWithEmail(String email, String password);
+
+  /// Creates the account and signs in; throws [AuthFailedException] on failure.
+  Future<void> signUpWithEmail(String email, String password);
   Future<void> signOut();
   Future<void> updateDisplayName(String name);
 }
