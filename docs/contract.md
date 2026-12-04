@@ -1,6 +1,6 @@
 # Shared contract (Backend ⇄ Frontend)
 
-Agree on this in **hour 1 of day 1** and commit it before splitting up. Don't change it without telling the other person. Anything not in this file belongs to one side only.
+The full, copy-paste versions of these files are in [plan-backend.md](plan-backend.md) §0. Agree on this in **hour 1 of day 1** and commit it before splitting up. Don't change it without telling the other person. Anything not in this file belongs to one side only.
 
 ## Packages (`pubspec.yaml`)
 ```yaml
@@ -20,7 +20,8 @@ dev_dependencies:
 ## Folder layout and who owns it
 ```
 lib/
-  main.dart                    FE (Supabase.initialize call: BE)
+  main.dart                    BE (pasted from plan-backend §10)
+  app.dart                     FE  the App widget (MaterialApp.router)
   router.dart                  FE
   core/
     card.dart                  BE  card format checks + brand (with test)
@@ -29,10 +30,11 @@ lib/
     models.dart                BOTH (hour 1), then BE maintains
     repositories.dart          BOTH (hour 1) — abstract interfaces below
     exceptions.dart            BOTH (hour 1)
-    providers.dart             BOTH (hour 1) — the FAKE switch
-    fake/                      FE  in-memory fakes with mock data
+    providers.dart             FE writes a fakes-only version first; BE replaces it with the FAKE switch (plan-backend §18)
+    fake/fakes.dart            FE  in-memory fakes, class names exactly as in the switch below
     supabase/                  BE  real implementations
     local/db.dart              BE  sqflite open + schema
+    local/cart_repository.dart BE
   features/<feature>/...       FE  screens, widgets, controllers
 test/
   card_test.dart               BE
@@ -57,7 +59,8 @@ Plain immutable classes. BE writes `fromJson`. JSON keys are the database column
 ```dart
 enum Role { customer, admin }
 enum ListingStatus { active, sold, removed }
-enum Category { electronics, clothing, furniture, books, sports, other }
+enum ListingCategory {   // not "Category": Flutter already has that class
+  electronics, clothing, furniture, books, sports, other }
 enum Condition { likeNew, good, fair }            // DB: 'like_new' | 'good' | 'fair'
 
 class Profile {
@@ -76,7 +79,7 @@ class Listing {
   final String title;
   final String description;
   final double price;
-  final Category category;
+  final ListingCategory category;
   final Condition condition;
   final String? imageUrl;
   final ListingStatus status;
@@ -87,7 +90,7 @@ class NewListing {                 // input to ListingRepository.create
   final String title;              // 3..80 chars
   final String description;        // <= 2000 chars
   final double price;              // > 0
-  final Category category;
+  final ListingCategory category;
   final Condition condition;
   final String? imagePath;         // local file path from image_picker
 }
@@ -180,7 +183,7 @@ abstract class AuthRepository {
 
 abstract class ListingRepository {
   /// Active Listings, newest first, max 50. Falls back to the SQLite cache when offline.
-  Future<BrowseResult> browse({String? query, Category? category});
+  Future<BrowseResult> browse({String? query, ListingCategory? category});
   Future<Listing> getById(String id);       // any status
   Future<List<Listing>> bySeller(String sellerId, {bool activeOnly = true});
   Future<List<Listing>> byIds(List<String> ids);  // used by the Cart to check status
