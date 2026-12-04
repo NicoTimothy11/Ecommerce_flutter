@@ -1,5 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'models.dart';
+
 import 'fake/fakes.dart';
 import 'local/cart_repository.dart';
 import 'repositories.dart';
@@ -28,3 +30,19 @@ final reviewRepoProvider = Provider<ReviewRepository>(
     (ref) => useFakes ? FakeReviewRepository() : SupabaseReviewRepository());
 final adminRepoProvider = Provider<AdminRepository>(
     (ref) => useFakes ? FakeAdminRepository() : SupabaseAdminRepository());
+
+final profileProvider = StreamProvider<Profile?>((ref) => ref.watch(authRepoProvider).watchProfile());
+
+final browseProvider =
+    FutureProvider.family<BrowseResult, (String, ListingCategory?)>(
+        (ref, args) => ref.watch(listingRepoProvider).browse(query: args.$1, category: args.$2));
+
+final cartItemsProvider =
+    FutureProvider<List<CartItem>>((ref) => ref.watch(cartRepoProvider).items());
+
+final ordersProvider =
+    FutureProvider<List<Order>>((ref) => ref.watch(orderRepoProvider).mine());
+
+final myListingsProvider =
+    FutureProvider.family<List<Listing>, String>(
+        (ref, sellerId) => ref.watch(listingRepoProvider).bySeller(sellerId, activeOnly: false));

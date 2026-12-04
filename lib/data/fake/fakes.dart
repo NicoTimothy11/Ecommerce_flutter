@@ -7,13 +7,12 @@ import '../repositories.dart';
 
 final class FakeAuthRepository implements AuthRepository {
   Profile? _profile;
+  final _changes = StreamController<Profile?>.broadcast();
 
   @override
   Stream<Profile?> watchProfile() async* {
-    while (true) {
-      yield _profile;
-      await Future.delayed(const Duration(seconds: 1));
-    }
+    yield _profile;
+    yield* _changes.stream;
   }
 
   @override
@@ -25,11 +24,13 @@ final class FakeAuthRepository implements AuthRepository {
       role: Role.customer,
       isBanned: false,
     );
+    _changes.add(_profile);
   }
 
   @override
   Future<void> signOut() async {
     _profile = null;
+    _changes.add(_profile);
   }
 
   @override
@@ -42,11 +43,14 @@ final class FakeAuthRepository implements AuthRepository {
       role: _profile!.role,
       isBanned: _profile!.isBanned,
     );
+    _changes.add(_profile);
   }
 }
 
-final class FakeListingRepository implements ListingRepository {
-  var _listings = <Listing>[];
+class FakeListingRepository implements ListingRepository {
+  FakeListingRepository({List<Listing> seed = const []}) : _listings = [...seed];
+
+  final List<Listing> _listings;
 
   @override
   Future<BrowseResult> browse({String? query, ListingCategory? category}) async {
@@ -117,11 +121,18 @@ final class FakeListingRepository implements ListingRepository {
   Future<List<Listing>> recentlyViewed() async => [];
 }
 
-final class FakeCartRepository implements CartRepository {
+class FakeCartRepository implements CartRepository {
+  FakeCartRepository({Iterable<CartItem> seed = const []}) {
+    for (final i in seed) {
+      _items[i.listingId] = i;
+    }
+  }
+
   final _items = <String, CartItem>{};
 
   @override
-  Future<List<CartItem>> items() async => _items.values.toList();
+  Future<List<CartItem>> items() async =>
+      (_items.values.toList()..sort((a, b) => b.addedAt.compareTo(a.addedAt)));
 
   @override
   Future<void> add(Listing listing) async {
@@ -270,7 +281,7 @@ final class FakeOrderRepository implements OrderRepository {
       _orders.firstWhere((o) => o.id == id);
 }
 
-final class FakeReviewRepository implements ReviewRepository {
+class FakeReviewRepository implements ReviewRepository {
   @override
   Future<List<Review>> forSeller(String sellerId) async => [];
 
