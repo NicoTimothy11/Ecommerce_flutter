@@ -55,11 +55,7 @@ _Harness _buildHarness({
     ],
   );
 
-  return _Harness(
-    listingRepo: listingRepo,
-    cartRepo: cartRepo,
-    router: router,
-  );
+  return _Harness(listingRepo: listingRepo, cartRepo: cartRepo, router: router);
 }
 
 class _ThrowingListingRepo extends FakeListingRepository {
@@ -79,17 +75,17 @@ Future<void> _pumpCart(WidgetTester tester, _Harness harness) async {
 }
 
 Listing _l(String id, ListingStatus s) => Listing(
-      id: id,
-      sellerId: 'seller_b',
-      sellerName: 'Blair',
-      title: id,
-      description: '',
-      price: 1,
-      category: ListingCategory.other,
-      condition: Condition.good,
-      status: s,
-      createdAt: DateTime.utc(2026, 11, 1),
-    );
+  id: id,
+  sellerId: 'seller_b',
+  sellerName: 'Blair',
+  title: id,
+  description: '',
+  price: 1,
+  category: ListingCategory.other,
+  condition: Condition.good,
+  status: s,
+  createdAt: DateTime.utc(2026, 11, 1),
+);
 
 final _listings = [
   _l('l1', ListingStatus.active),

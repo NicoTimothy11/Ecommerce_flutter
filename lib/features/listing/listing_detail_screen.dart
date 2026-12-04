@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/format.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
+import '../home/home_screen.dart' show recentlyViewedProvider;
 
 final listingDetailProvider = FutureProvider.family<Listing, String>(
   (ref, id) => ref.watch(listingRepoProvider).getById(id),
@@ -47,7 +48,9 @@ class _ListingDetailScreenState extends ConsumerState<ListingDetailScreen> {
     ref.listen(listingDetailProvider(id), (previous, next) {
       final listing = next.value;
       if (listing != null && _viewedIds.add(listing.id)) {
-        ref.read(listingRepoProvider).markViewed(listing);
+        ref.read(listingRepoProvider).markViewed(listing).then((_) {
+          ref.invalidate(recentlyViewedProvider);
+        });
       }
     });
 
@@ -168,7 +171,7 @@ class _ListingContent extends ConsumerWidget {
                   subtitle: Text(
                     '★ ${(rating?.average ?? 0).toStringAsFixed(1)} (${rating?.count ?? 0})',
                   ),
-                  onTap: () => context.go('/seller/${listing.sellerId}'),
+                  onTap: () => context.push('/seller/${listing.sellerId}'),
                 ),
               ],
             ),

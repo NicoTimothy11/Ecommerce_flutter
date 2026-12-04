@@ -8,8 +8,10 @@ import '../../data/providers.dart';
 
 /// Seller page: header (avatar, name, rating) plus Listings/Reviews tabs.
 /// Reached via `/seller/:id`; the id is read from the route path parameters.
-final _sellerHeaderProvider =
-    FutureProvider.family<_SellerHeaderData, String>((ref, id) async {
+final _sellerHeaderProvider = FutureProvider.family<_SellerHeaderData, String>((
+  ref,
+  id,
+) async {
   final profiles = await ref.read(adminRepoProvider).allProfiles();
   final profile = profiles.where((p) => p.id == id).firstOrNull;
   final rating = await ref.read(reviewRepoProvider).ratingFor(id);
@@ -23,13 +25,13 @@ class _SellerHeaderData {
   const _SellerHeaderData({required this.profile, required this.rating});
 }
 
-final _sellerListingsProvider =
-    FutureProvider.family<List<Listing>, String>((ref, id) =>
-        ref.read(listingRepoProvider).bySeller(id, activeOnly: true));
+final _sellerListingsProvider = FutureProvider.family<List<Listing>, String>(
+  (ref, id) => ref.read(listingRepoProvider).bySeller(id, activeOnly: true),
+);
 
-final _sellerReviewsProvider =
-    FutureProvider.family<List<Review>, String>((ref, id) =>
-        ref.read(reviewRepoProvider).forSeller(id));
+final _sellerReviewsProvider = FutureProvider.family<List<Review>, String>(
+  (ref, id) => ref.read(reviewRepoProvider).forSeller(id),
+);
 
 /// The seller page. The id comes from `pathParameters['id']`.
 class SellerScreen extends ConsumerWidget {
@@ -47,7 +49,10 @@ class SellerScreen extends ConsumerWidget {
           children: [
             _SellerHeader(sellerId: sellerId),
             const TabBar(
-              tabs: [Tab(text: 'Listings'), Tab(text: 'Reviews')],
+              tabs: [
+                Tab(text: 'Listings'),
+                Tab(text: 'Reviews'),
+              ],
             ),
             Expanded(
               child: TabBarView(
@@ -97,7 +102,9 @@ class _SellerHeader extends ConsumerWidget {
             ListTile(
               leading: CircleAvatar(
                 radius: 24,
-                backgroundImage: avatarUrl != null ? NetworkImage(avatarUrl) : null,
+                backgroundImage: avatarUrl != null
+                    ? NetworkImage(avatarUrl)
+                    : null,
                 child: avatarUrl == null ? const Icon(Icons.person) : null,
               ),
               title: Text(profile?.displayName ?? sellerId),
@@ -130,7 +137,8 @@ class _SellerListingsTab extends ConsumerWidget {
             Text('$error'),
             const SizedBox(height: 12),
             FilledButton(
-              onPressed: () => ref.invalidate(_sellerListingsProvider(sellerId)),
+              onPressed: () =>
+                  ref.invalidate(_sellerListingsProvider(sellerId)),
               child: const Text('Retry'),
             ),
           ],
@@ -220,8 +228,10 @@ class _SellerReviewsTab extends ConsumerWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(review.comment),
-                  Text(_reviewDate(review.createdAt),
-                      style: const TextStyle(fontSize: 12)),
+                  Text(
+                    _reviewDate(review.createdAt),
+                    style: const TextStyle(fontSize: 12),
+                  ),
                 ],
               ),
             );

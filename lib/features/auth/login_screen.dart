@@ -50,9 +50,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final auth = ref.read(authRepoProvider);
     final email = _email.text.trim();
     final password = _password.text;
-    _run(() => _creating
-        ? auth.signUpWithEmail(email, password)
-        : auth.signInWithEmail(email, password));
+    _run(
+      () => _creating
+          ? auth.signUpWithEmail(email, password)
+          : auth.signInWithEmail(email, password),
+    );
   }
 
   @override
@@ -97,13 +99,17 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     controller: _password,
                     obscureText: _obscure,
                     autofillHints: [
-                      _creating ? AutofillHints.newPassword : AutofillHints.password,
+                      _creating
+                          ? AutofillHints.newPassword
+                          : AutofillHints.password,
                     ],
                     decoration: InputDecoration(
                       labelText: 'Password',
                       border: const OutlineInputBorder(),
                       suffixIcon: IconButton(
-                        icon: Icon(_obscure ? Icons.visibility : Icons.visibility_off),
+                        icon: Icon(
+                          _obscure ? Icons.visibility : Icons.visibility_off,
+                        ),
                         onPressed: () => setState(() => _obscure = !_obscure),
                       ),
                     ),
@@ -126,16 +132,25 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                   ),
                   TextButton(
-                    onPressed: _busy ? null : () => setState(() => _creating = !_creating),
-                    child: Text(_creating
-                        ? 'Already have an account? Sign in'
-                        : "New here? Create an account"),
+                    onPressed: _busy
+                        ? null
+                        : () => setState(() => _creating = !_creating),
+                    child: Text(
+                      _creating
+                          ? 'Already have an account? Sign in'
+                          : "New here? Create an account",
+                    ),
                   ),
-                  const Row(children: [
-                    Expanded(child: Divider()),
-                    Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('or')),
-                    Expanded(child: Divider()),
-                  ]),
+                  const Row(
+                    children: [
+                      Expanded(child: Divider()),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 12),
+                        child: Text('or'),
+                      ),
+                      Expanded(child: Divider()),
+                    ],
+                  ),
                   const SizedBox(height: 16),
                   SizedBox(
                     width: double.infinity,
@@ -143,7 +158,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     child: OutlinedButton.icon(
                       onPressed: _busy
                           ? null
-                          : () => _run(ref.read(authRepoProvider).signInWithGoogle),
+                          : () => _run(
+                              ref.read(authRepoProvider).signInWithGoogle,
+                            ),
                       icon: const Icon(Icons.login),
                       label: const Text('Continue with Google'),
                     ),

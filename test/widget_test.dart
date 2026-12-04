@@ -8,9 +8,7 @@ import 'package:ecommerce_flutter/router.dart';
 /// Per-screen behavior is covered by the per-screen tests.
 void main() {
   testWidgets('app constructs without crashing', (tester) async {
-    await tester.pumpWidget(
-      const ProviderScope(child: _AppUnderTest()),
-    );
+    await tester.pumpWidget(const ProviderScope(child: _AppUnderTest()));
     await tester.pump(const Duration(seconds: 1));
 
     expect(find.byType(MaterialApp), findsOneWidget);

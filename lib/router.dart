@@ -31,31 +31,66 @@ final goRouterProvider = Provider<GoRouter>((ref) {
     StatefulShellBranch(
       routes: [
         GoRoute(path: '/', builder: (context, state) => const HomeScreen()),
-        GoRoute(path: '/listing/:id', builder: (context, state) => const ListingDetailScreen()),
-        GoRoute(path: '/seller/:id', builder: (context, state) => const SellerScreen()),
+        GoRoute(
+          path: '/listing/:id',
+          builder: (context, state) => const ListingDetailScreen(),
+        ),
+        GoRoute(
+          path: '/seller/:id',
+          builder: (context, state) => const SellerScreen(),
+        ),
       ],
     ),
     StatefulShellBranch(
-      routes: [GoRoute(path: '/sell', builder: (context, state) => const SellScreen())],
+      routes: [
+        GoRoute(path: '/sell', builder: (context, state) => const SellScreen()),
+      ],
     ),
     StatefulShellBranch(
       routes: [
         GoRoute(path: '/cart', builder: (context, state) => const CartScreen()),
-        GoRoute(path: '/checkout', builder: (context, state) => const CheckoutScreen()),
+        GoRoute(
+          path: '/checkout',
+          // 'extra' is lost on a cold restart; send those users back to the cart.
+          redirect: (_, state) => state.extra is List ? null : '/cart',
+          builder: (context, state) =>
+              CheckoutScreen(listingIds: (state.extra as List).cast<String>()),
+        ),
       ],
     ),
     StatefulShellBranch(
       routes: [
-        GoRoute(path: '/profile', builder: (context, state) => const ProfileScreen()),
-        GoRoute(path: '/addresses', builder: (context, state) => const AddressesScreen()),
-        GoRoute(path: '/addresses/edit', builder: (context, state) => const AddressFormScreen()),
-        GoRoute(path: '/orders', builder: (context, state) => const OrdersScreen()),
-        GoRoute(path: '/orders/:id', builder: (context, state) => const OrderDetailScreen()),
+        GoRoute(
+          path: '/profile',
+          builder: (context, state) => const ProfileScreen(),
+        ),
+        GoRoute(
+          path: '/addresses',
+          builder: (context, state) => const AddressesScreen(),
+        ),
+        GoRoute(
+          path: '/addresses/edit',
+          builder: (context, state) =>
+              AddressFormScreen(address: state.extra as Address?),
+        ),
+        GoRoute(
+          path: '/orders',
+          builder: (context, state) => const OrdersScreen(),
+        ),
+        GoRoute(
+          path: '/orders/:id',
+          builder: (context, state) => const OrderDetailScreen(),
+        ),
       ],
     ),
     // Always present; non-admins are redirected away and don't get a tab.
     StatefulShellBranch(
-      routes: [GoRoute(path: '/admin', builder: (context, state) => const AdminScreen())],
+      routes: [
+        GoRoute(
+          path: '/admin',
+          builder: (context, state) => const AdminScreen(),
+        ),
+      ],
     ),
   ];
 
@@ -72,7 +107,8 @@ final goRouterProvider = Provider<GoRouter>((ref) {
         return state.matchedLocation == '/login' ? null : '/login';
       }
       if (state.matchedLocation == '/login') return '/';
-      if (state.matchedLocation.startsWith('/admin') && current.role != Role.admin) {
+      if (state.matchedLocation.startsWith('/admin') &&
+          current.role != Role.admin) {
         return '/';
       }
       if (current.isBanned && state.matchedLocation != '/login') {
@@ -126,7 +162,11 @@ class _AppShell extends ConsumerWidget {
       body: navigationShell,
       bottomNavigationBar: NavigationBar(
         selectedIndex: navigationShell.currentIndex,
-        onDestinationSelected: (int index) => navigationShell.goBranch(index),
+        // Re-tapping the current tab pops back to that tab's root.
+        onDestinationSelected: (int index) => navigationShell.goBranch(
+          index,
+          initialLocation: index == navigationShell.currentIndex,
+        ),
         destinations: [
           const NavigationDestination(icon: Icon(Icons.home), label: 'Home'),
           const NavigationDestination(icon: Icon(Icons.sell), label: 'Sell'),
@@ -134,7 +174,10 @@ class _AppShell extends ConsumerWidget {
             icon: Icon(Icons.shopping_cart),
             label: 'Cart',
           ),
-          const NavigationDestination(icon: Icon(Icons.person), label: 'Profile'),
+          const NavigationDestination(
+            icon: Icon(Icons.person),
+            label: 'Profile',
+          ),
           if (isAdmin)
             const NavigationDestination(
               icon: Icon(Icons.admin_panel_settings),

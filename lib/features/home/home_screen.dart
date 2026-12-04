@@ -8,8 +8,9 @@ import '../../data/models.dart';
 import '../../data/providers.dart';
 import 'listing_card.dart';
 
-final recentlyViewedProvider =
-    FutureProvider<List<Listing>>((ref) => ref.watch(listingRepoProvider).recentlyViewed());
+final recentlyViewedProvider = FutureProvider<List<Listing>>(
+  (ref) => ref.watch(listingRepoProvider).recentlyViewed(),
+);
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -81,7 +82,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 16),
               child: Row(
                 children: [
-                  for (final category in <ListingCategory?>[null, ...ListingCategory.values])
+                  for (final category in <ListingCategory?>[
+                    null,
+                    ...ListingCategory.values,
+                  ])
                     Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
@@ -139,17 +143,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                       padding: const EdgeInsets.all(12),
                       gridDelegate:
                           const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 2,
-                        crossAxisSpacing: 8,
-                        mainAxisSpacing: 8,
-                        childAspectRatio: 0.72,
-                      ),
+                            crossAxisCount: 2,
+                            crossAxisSpacing: 8,
+                            mainAxisSpacing: 8,
+                            childAspectRatio: 0.72,
+                          ),
                       itemCount: result.listings.length,
                       itemBuilder: (context, index) {
                         final listing = result.listings[index];
                         return ListingCard(
                           listing: listing,
-                          onTap: () => context.go('/listing/${listing.id}'),
+                          onTap: () => context.push('/listing/${listing.id}'),
                         );
                       },
                     ),
@@ -168,7 +172,9 @@ class _RecentlyViewed extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    return ref.watch(recentlyViewedProvider).when(
+    return ref
+        .watch(recentlyViewedProvider)
+        .when(
           loading: () => const SizedBox.shrink(),
           error: (_, _) => const SizedBox.shrink(),
           data: (listings) {
@@ -184,7 +190,7 @@ class _RecentlyViewed extends ConsumerWidget {
                   ),
                 ),
                 SizedBox(
-                  height: 250,
+                  height: 300,
                   child: ListView.builder(
                     scrollDirection: Axis.horizontal,
                     padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -197,7 +203,7 @@ class _RecentlyViewed extends ConsumerWidget {
                           width: 150,
                           child: ListingCard(
                             listing: listing,
-                            onTap: () => context.go('/listing/${listing.id}'),
+                            onTap: () => context.push('/listing/${listing.id}'),
                           ),
                         ),
                       );

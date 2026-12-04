@@ -11,19 +11,18 @@ import 'package:ecommerce_flutter/features/listing/listing_detail_screen.dart';
 Listing _listing({
   String sellerId = 'seller_b',
   ListingStatus status = ListingStatus.active,
-}) =>
-    Listing(
-      id: 'l1',
-      sellerId: sellerId,
-      sellerName: 'Blair',
-      title: 'Wireless headphones',
-      description: 'Over-ear, barely used',
-      price: 45,
-      category: ListingCategory.electronics,
-      condition: Condition.likeNew,
-      status: status,
-      createdAt: DateTime.utc(2026, 12, 1),
-    );
+}) => Listing(
+  id: 'l1',
+  sellerId: sellerId,
+  sellerName: 'Blair',
+  title: 'Wireless headphones',
+  description: 'Over-ear, barely used',
+  price: 45,
+  category: ListingCategory.electronics,
+  condition: Condition.likeNew,
+  status: status,
+  createdAt: DateTime.utc(2026, 12, 1),
+);
 
 class _CountingListingRepo extends FakeListingRepository {
   _CountingListingRepo(Listing l) : super(seed: [l]);
@@ -46,16 +45,18 @@ class _RatedReviews extends FakeReviewRepository {
 class _Harness {
   _Harness({required Listing listing, bool inCart = false}) {
     listingRepo = _CountingListingRepo(listing);
-    cartRepo = FakeCartRepository(seed: [
-      if (inCart)
-        CartItem(
-          listingId: listing.id,
-          sellerId: listing.sellerId,
-          title: listing.title,
-          price: listing.price,
-          addedAt: DateTime.utc(2026, 12, 2),
-        ),
-    ]);
+    cartRepo = FakeCartRepository(
+      seed: [
+        if (inCart)
+          CartItem(
+            listingId: listing.id,
+            sellerId: listing.sellerId,
+            title: listing.title,
+            price: listing.price,
+            addedAt: DateTime.utc(2026, 12, 2),
+          ),
+      ],
+    );
     final auth = FakeAuthRepository()..signInWithGoogle(); // profile id 'me'
     router = GoRouter(
       initialLocation: '/listing/${listing.id}',
@@ -73,7 +74,10 @@ class _Harness {
           ),
         ),
         GoRoute(path: '/cart', builder: (_, _) => const Text('cart page')),
-        GoRoute(path: '/seller/:id', builder: (_, _) => const Text('seller page')),
+        GoRoute(
+          path: '/seller/:id',
+          builder: (_, _) => const Text('seller page'),
+        ),
       ],
     );
   }
@@ -108,7 +112,10 @@ void main() {
     await _pumpDetail(tester, harness);
 
     expect(find.text('No longer available'), findsOneWidget);
-    expect(tester.widget<FilledButton>(find.byType(FilledButton)).onPressed, isNull);
+    expect(
+      tester.widget<FilledButton>(find.byType(FilledButton)).onPressed,
+      isNull,
+    );
   });
 
   testWidgets('listing in cart opens the cart', (tester) async {
@@ -122,23 +129,25 @@ void main() {
     expect(find.text('cart page'), findsOneWidget);
   });
 
-  testWidgets('addable listing shows its details, rating and marks viewed once',
-      (tester) async {
-    final harness = _Harness(listing: _listing());
-    await _pumpDetail(tester, harness);
+  testWidgets(
+    'addable listing shows its details, rating and marks viewed once',
+    (tester) async {
+      final harness = _Harness(listing: _listing());
+      await _pumpDetail(tester, harness);
 
-    expect(find.text('Wireless headphones'), findsOneWidget);
-    expect(find.text('\$45.00'), findsOneWidget);
-    expect(find.text('Condition: likeNew'), findsOneWidget);
-    expect(find.text('Category: electronics'), findsOneWidget);
-    expect(find.text('Over-ear, barely used'), findsOneWidget);
-    expect(find.text('★ 4.5 (2)'), findsOneWidget);
-    expect(harness.listingRepo.viewedCalls, 1);
+      expect(find.text('Wireless headphones'), findsOneWidget);
+      expect(find.text('\$45.00'), findsOneWidget);
+      expect(find.text('Condition: likeNew'), findsOneWidget);
+      expect(find.text('Category: electronics'), findsOneWidget);
+      expect(find.text('Over-ear, barely used'), findsOneWidget);
+      expect(find.text('★ 4.5 (2)'), findsOneWidget);
+      expect(harness.listingRepo.viewedCalls, 1);
 
-    await tester.tap(find.text('Blair'));
-    await tester.pumpAndSettle();
-    expect(find.text('seller page'), findsOneWidget);
-  });
+      await tester.tap(find.text('Blair'));
+      await tester.pumpAndSettle();
+      expect(find.text('seller page'), findsOneWidget);
+    },
+  );
 
   testWidgets('Add to cart confirms and invalidates the cart', (tester) async {
     final harness = _Harness(listing: _listing());

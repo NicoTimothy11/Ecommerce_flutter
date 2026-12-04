@@ -4,7 +4,8 @@ import '../models.dart';
 import '../repositories.dart';
 
 // reviews has two FKs to profiles, so the join names which one to follow.
-const _reviewSelect = '*, reviewer:profiles!reviews_reviewer_id_fkey(display_name, avatar_url)';
+const _reviewSelect =
+    '*, reviewer:profiles!reviews_reviewer_id_fkey(display_name, avatar_url)';
 
 class SupabaseReviewRepository implements ReviewRepository {
   SupabaseClient get _db => Supabase.instance.client;
@@ -21,8 +22,14 @@ class SupabaseReviewRepository implements ReviewRepository {
 
   @override
   Future<SellerRating> ratingFor(String sellerId) async {
-    final row = await _db.from('seller_ratings').select().eq('seller_id', sellerId).maybeSingle();
-    return row == null ? const SellerRating(average: 0, count: 0) : SellerRating.fromJson(row);
+    final row = await _db
+        .from('seller_ratings')
+        .select()
+        .eq('seller_id', sellerId)
+        .maybeSingle();
+    return row == null
+        ? const SellerRating(average: 0, count: 0)
+        : SellerRating.fromJson(row);
   }
 
   @override

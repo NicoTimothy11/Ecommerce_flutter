@@ -24,7 +24,9 @@ String? cvvError(String input) {
 String cardBrand(String number) {
   final digits = number.replaceAll(' ', '');
   if (digits.startsWith('4')) return 'Visa';
-  final firstTwo = digits.length >= 2 ? int.tryParse(digits.substring(0, 2)) : null;
+  final firstTwo = digits.length >= 2
+      ? int.tryParse(digits.substring(0, 2))
+      : null;
   if (firstTwo != null && firstTwo >= 51 && firstTwo <= 55) return 'Mastercard';
   return 'Card';
 }

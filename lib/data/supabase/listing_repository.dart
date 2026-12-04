@@ -16,15 +16,22 @@ class SupabaseListingRepository implements ListingRepository {
   String get _uid => _db.auth.currentUser!.id;
 
   @override
-  Future<BrowseResult> browse({String? query, ListingCategory? category}) async {
+  Future<BrowseResult> browse({
+    String? query,
+    ListingCategory? category,
+  }) async {
     final text = query?.trim() ?? '';
     try {
-      var q = _db.from('listings').select(kListingSelect).eq('status', 'active');
+      var q = _db
+          .from('listings')
+          .select(kListingSelect)
+          .eq('status', 'active');
       if (category != null) q = q.eq('category', category.name);
       if (text.isNotEmpty) q = q.ilike('title', '%$text%');
       final rows = await q.order('created_at', ascending: false).limit(50);
       final list = rows.map(Listing.fromJson).toList();
-      if (category == null && text.isEmpty) await LocalDb.saveListingCache(list);
+      if (category == null && text.isEmpty)
+        await LocalDb.saveListingCache(list);
       return BrowseResult(listings: list, fromCache: false);
     } on PostgrestException {
       rethrow; // the server answered with an error: not an offline case
@@ -44,13 +51,23 @@ class SupabaseListingRepository implements ListingRepository {
 
   @override
   Future<Listing> getById(String id) async {
-    final row = await _db.from('listings').select(kListingSelect).eq('id', id).single();
+    final row = await _db
+        .from('listings')
+        .select(kListingSelect)
+        .eq('id', id)
+        .single();
     return Listing.fromJson(row);
   }
 
   @override
-  Future<List<Listing>> bySeller(String sellerId, {bool activeOnly = true}) async {
-    var q = _db.from('listings').select(kListingSelect).eq('seller_id', sellerId);
+  Future<List<Listing>> bySeller(
+    String sellerId, {
+    bool activeOnly = true,
+  }) async {
+    var q = _db
+        .from('listings')
+        .select(kListingSelect)
+        .eq('seller_id', sellerId);
     if (activeOnly) q = q.eq('status', 'active');
     final rows = await q.order('created_at', ascending: false);
     return rows.map(Listing.fromJson).toList();
@@ -59,7 +76,10 @@ class SupabaseListingRepository implements ListingRepository {
   @override
   Future<List<Listing>> byIds(List<String> ids) async {
     if (ids.isEmpty) return [];
-    final rows = await _db.from('listings').select(kListingSelect).inFilter('id', ids);
+    final rows = await _db
+        .from('listings')
+        .select(kListingSelect)
+        .inFilter('id', ids);
     return rows.map(Listing.fromJson).toList();
   }
 
@@ -88,7 +108,8 @@ class SupabaseListingRepository implements ListingRepository {
           .single();
       return Listing.fromJson(row);
     } on PostgrestException catch (e) {
-      if (e.code == '42501') throw BannedException(); // RLS refused: user is banned
+      if (e.code == '42501')
+        throw BannedException(); // RLS refused: user is banned
       rethrow;
     }
   }

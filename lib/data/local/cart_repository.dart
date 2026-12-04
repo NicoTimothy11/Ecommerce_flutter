@@ -23,13 +23,21 @@ class SqliteCartRepository implements CartRepository {
       imageUrl: listing.imageUrl,
       addedAt: DateTime.now(),
     );
-    await db.insert('cart_items', item.toRow(), conflictAlgorithm: ConflictAlgorithm.ignore);
+    await db.insert(
+      'cart_items',
+      item.toRow(),
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
   }
 
   @override
   Future<void> remove(String listingId) async {
     final db = await LocalDb.get();
-    await db.delete('cart_items', where: 'listing_id = ?', whereArgs: [listingId]);
+    await db.delete(
+      'cart_items',
+      where: 'listing_id = ?',
+      whereArgs: [listingId],
+    );
   }
 
   @override
@@ -37,7 +45,11 @@ class SqliteCartRepository implements CartRepository {
     if (listingIds.isEmpty) return;
     final db = await LocalDb.get();
     final marks = List.filled(listingIds.length, '?').join(',');
-    await db.delete('cart_items', where: 'listing_id in ($marks)', whereArgs: listingIds);
+    await db.delete(
+      'cart_items',
+      where: 'listing_id in ($marks)',
+      whereArgs: listingIds,
+    );
   }
 
   @override

@@ -153,7 +153,7 @@ class _CartScreenState extends ConsumerState<CartScreen> {
                   FilledButton(
                     onPressed: activeIds.isEmpty
                         ? null
-                        : () => context.go('/checkout', extra: activeIds),
+                        : () => context.push('/checkout', extra: activeIds),
                     child: const Text('Checkout'),
                   ),
                 ],

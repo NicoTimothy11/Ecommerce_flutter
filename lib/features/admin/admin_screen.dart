@@ -8,12 +8,15 @@ import '../../data/providers.dart';
 
 /// Admin panel: Listings / Orders / Users tabs.
 /// Visible only to admins (`profileProvider.role == Role.admin`). Route `/admin`.
-final _adminListingsProvider =
-    FutureProvider<List<Listing>>((ref) => ref.read(adminRepoProvider).allListings());
-final _adminOrdersProvider =
-    FutureProvider<List<Order>>((ref) => ref.read(adminRepoProvider).allOrders());
-final _adminUsersProvider =
-    FutureProvider<List<Profile>>((ref) => ref.read(adminRepoProvider).allProfiles());
+final _adminListingsProvider = FutureProvider<List<Listing>>(
+  (ref) => ref.read(adminRepoProvider).allListings(),
+);
+final _adminOrdersProvider = FutureProvider<List<Order>>(
+  (ref) => ref.read(adminRepoProvider).allOrders(),
+);
+final _adminUsersProvider = FutureProvider<List<Profile>>(
+  (ref) => ref.read(adminRepoProvider).allProfiles(),
+);
 
 /// The admin screen. Non-admins see "Admin access only".
 class AdminScreen extends ConsumerWidget {
@@ -141,7 +144,11 @@ class _AdminListingsTab extends ConsumerWidget {
   }
 }
 
-Future<void> _removeListing(BuildContext context, WidgetRef ref, Listing listing) async {
+Future<void> _removeListing(
+  BuildContext context,
+  WidgetRef ref,
+  Listing listing,
+) async {
   final confirmed = await showDialog<bool>(
     context: context,
     builder: (context) => AlertDialog(
@@ -198,9 +205,11 @@ class _AdminOrdersTab extends ConsumerWidget {
             return ListTile(
               leading: const Icon(Icons.receipt_long),
               title: Text(_orderDate(order.createdAt)),
-              subtitle: Text('${order.items.length} items · ${formatMoney(order.total)}'),
+              subtitle: Text(
+                '${order.items.length} items · ${formatMoney(order.total)}',
+              ),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => context.go('/orders/${order.id}', extra: true),
+              onTap: () => context.push('/orders/${order.id}', extra: true),
             );
           },
         );
@@ -245,7 +254,9 @@ class _AdminUsersTab extends ConsumerWidget {
                 backgroundImage: profile.avatarUrl != null
                     ? NetworkImage(profile.avatarUrl!)
                     : null,
-                child: profile.avatarUrl == null ? const Icon(Icons.person) : null,
+                child: profile.avatarUrl == null
+                    ? const Icon(Icons.person)
+                    : null,
               ),
               title: Text(profile.displayName),
               subtitle: Text(profile.role.name),
@@ -254,7 +265,9 @@ class _AdminUsersTab extends ConsumerWidget {
                   : Switch(
                       value: profile.isBanned,
                       onChanged: (banned) async {
-                        await ref.read(adminRepoProvider).setBanned(profile.id, banned);
+                        await ref
+                            .read(adminRepoProvider)
+                            .setBanned(profile.id, banned);
                         ref.invalidate(_adminUsersProvider);
                       },
                     ),

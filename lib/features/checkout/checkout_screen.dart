@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
@@ -21,7 +22,10 @@ final _addressesProvider = FutureProvider<List<Address>>(
 );
 
 class CheckoutScreen extends ConsumerStatefulWidget {
-  const CheckoutScreen({super.key});
+  const CheckoutScreen({super.key, required this.listingIds});
+
+  /// Listings being bought; passed in by the router (from the cart's `extra`).
+  final List<String> listingIds;
 
   @override
   ConsumerState<CheckoutScreen> createState() => _CheckoutScreenState();
@@ -40,9 +44,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
   @override
   void initState() {
     super.initState();
-    // Refetch addresses whenever the screen (re)enters, e.g. after adding one.
-    ref.invalidate(_addressesProvider);
-    _ids = (GoRouterState.of(context).extra as List<String>).toList();
+    _ids = widget.listingIds.toList();
+    // Refetch addresses on entry. Deferred: providers can't be touched mid-build, and
+    // GoRouterState.of(context) can't be read in initState at all (it threw here).
+    Future.microtask(() => ref.invalidate(_addressesProvider));
   }
 
   @override
@@ -96,7 +101,8 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Order placed')));
       if (!mounted) return;
-      context.go('/orders/$orderId');
+      context.go('/orders');
+      context.push('/orders/$orderId');
     } on ListingsUnavailableException {
       if (!mounted) return;
       await showDialog<void>(
@@ -147,11 +153,11 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     final addresses = ref.watch(_addressesProvider);
 
     return addresses.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: _loadingView,
       error: (error, _) =>
           _errorView(error, () => ref.invalidate(_addressesProvider)),
       data: (addresses) => listings.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
+        loading: _loadingView,
         error: (error, _) => _errorView(
           error,
           () => ref.invalidate(_checkoutListingsProvider(_ids)),
@@ -185,7 +191,10 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
         const SizedBox(height: 8),
         if (addresses.isEmpty)
           FilledButton(
-            onPressed: () => context.go('/addresses/edit'),
+            onPressed: () async {
+              await context.push('/addresses/edit');
+              ref.invalidate(_addressesProvider);
+            },
             child: const Text('Add an address'),
           )
         else
@@ -220,6 +229,7 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
               TextFormField(
                 controller: _expiryController,
                 keyboardType: TextInputType.number,
+                inputFormatters: [_ExpiryFormatter()],
                 decoration: InputDecoration(
                   labelText: 'Expiry',
                   hintText: 'MM/YY',
@@ -291,14 +301,39 @@ class _CheckoutScreenState extends ConsumerState<CheckoutScreen> {
     );
   }
 
-  Widget _errorView(Object error, VoidCallback onRetry) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text('$error'),
-        const SizedBox(height: 12),
-        FilledButton(onPressed: onRetry, child: const Text('Retry')),
-      ],
+  Widget _loadingView() => Scaffold(
+    appBar: AppBar(title: const Text('Checkout')),
+    body: const Center(child: CircularProgressIndicator()),
+  );
+
+  Widget _errorView(Object error, VoidCallback onRetry) => Scaffold(
+    appBar: AppBar(title: const Text('Checkout')),
+    body: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('$error'),
+          const SizedBox(height: 12),
+          FilledButton(onPressed: onRetry, child: const Text('Retry')),
+        ],
+      ),
     ),
   );
+}
+
+/// The number keypad has no '/', so type digits only and insert it after the month.
+class _ExpiryFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+    TextEditingValue old,
+    TextEditingValue next,
+  ) {
+    var d = next.text.replaceAll(RegExp(r'\D'), '');
+    if (d.length > 4) d = d.substring(0, 4);
+    final text = d.length > 2 ? '${d.substring(0, 2)}/${d.substring(2)}' : d;
+    return TextEditingValue(
+      text: text,
+      selection: TextSelection.collapsed(offset: text.length),
+    );
+  }
 }

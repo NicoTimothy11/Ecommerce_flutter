@@ -7,9 +7,7 @@ class App extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     return const MaterialApp(
-      home: Scaffold(
-        body: Center(child: Text('Loading...')),
-      ),
+      home: Scaffold(body: Center(child: Text('Loading...'))),
     );
   }
 }

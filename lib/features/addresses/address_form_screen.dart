@@ -1,5 +1,4 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/models.dart';
@@ -9,7 +8,10 @@ import '../../data/providers.dart';
 /// null means new). Saves via addressRepo.save(...) then pops with true
 /// so the caller reloads its list. Cancel pops null.
 class AddressFormScreen extends ConsumerStatefulWidget {
-  const AddressFormScreen({super.key});
+  const AddressFormScreen({super.key, this.address});
+
+  /// null = new address.
+  final Address? address;
 
   @override
   ConsumerState<AddressFormScreen> createState() => _AddressFormScreenState();
@@ -28,7 +30,8 @@ class _AddressFormScreenState extends ConsumerState<AddressFormScreen> {
   @override
   void initState() {
     super.initState();
-    _address = GoRouterState.of(context).extra as Address?;
+    _address =
+        widget.address; // not GoRouterState.of(context): illegal in initState
     if (_address == null) return;
     _labelController.text = _address.label;
     _recipientController.text = _address.recipientName;

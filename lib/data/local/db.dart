@@ -11,10 +11,10 @@ class LocalDb {
   static Database? _db;
 
   static Future<Database> get() async => _db ??= await openDatabase(
-        p.join(await getDatabasesPath(), 'marketplace.db'),
-        version: 1,
-        onCreate: (db, _) async {
-          await db.execute('''
+    p.join(await getDatabasesPath(), 'marketplace.db'),
+    version: 1,
+    onCreate: (db, _) async {
+      await db.execute('''
             create table cart_items (
               listing_id text primary key,
               seller_id  text not null,
@@ -23,20 +23,20 @@ class LocalDb {
               image_url  text,
               added_at   integer not null
             )''');
-          await db.execute('''
+      await db.execute('''
             create table cached_listings (
               id       text primary key,
               json     text not null,
               position integer not null
             )''');
-          await db.execute('''
+      await db.execute('''
             create table recently_viewed (
               listing_id text primary key,
               json       text not null,
               viewed_at  integer not null
             )''');
-        },
-      );
+    },
+  );
 
   static Listing _decode(Object? json) =>
       Listing.fromJson(jsonDecode(json as String) as Map<String, dynamic>);
@@ -64,15 +64,11 @@ class LocalDb {
 
   static Future<void> markViewed(Listing listing) async {
     final db = await get();
-    await db.insert(
-      'recently_viewed',
-      {
-        'listing_id': listing.id,
-        'json': jsonEncode(listing.toJson()),
-        'viewed_at': DateTime.now().millisecondsSinceEpoch,
-      },
-      conflictAlgorithm: ConflictAlgorithm.replace,
-    );
+    await db.insert('recently_viewed', {
+      'listing_id': listing.id,
+      'json': jsonEncode(listing.toJson()),
+      'viewed_at': DateTime.now().millisecondsSinceEpoch,
+    }, conflictAlgorithm: ConflictAlgorithm.replace);
     await db.execute('''
       delete from recently_viewed where listing_id not in (
         select listing_id from recently_viewed order by viewed_at desc limit 10

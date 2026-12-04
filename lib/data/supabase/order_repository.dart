@@ -23,12 +23,15 @@ class SupabaseOrderRepository implements OrderRepository {
     }
     try {
       // Only the brand and last 4 digits leave the phone.
-      final id = await _db.rpc('checkout', params: {
-        'p_listing_ids': listingIds,
-        'p_address_id': addressId,
-        'p_card_brand': cardBrand(card.number),
-        'p_card_last4': cardLast4(card.number),
-      });
+      final id = await _db.rpc(
+        'checkout',
+        params: {
+          'p_listing_ids': listingIds,
+          'p_address_id': addressId,
+          'p_card_brand': cardBrand(card.number),
+          'p_card_last4': cardLast4(card.number),
+        },
+      );
       return id as String;
     } on PostgrestException catch (e) {
       switch (e.message) {
@@ -56,7 +59,11 @@ class SupabaseOrderRepository implements OrderRepository {
 
   @override
   Future<Order> getById(String id) async {
-    final row = await _db.from('orders').select(kOrderSelect).eq('id', id).single();
+    final row = await _db
+        .from('orders')
+        .select(kOrderSelect)
+        .eq('id', id)
+        .single();
     return Order.fromJson(row);
   }
 }

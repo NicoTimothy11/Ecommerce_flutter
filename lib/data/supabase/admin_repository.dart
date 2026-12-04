@@ -21,7 +21,10 @@ class SupabaseAdminRepository implements AdminRepository {
 
   @override
   Future<List<Order>> allOrders() async {
-    final rows = await _db.from('orders').select(kOrderSelect).order('created_at', ascending: false);
+    final rows = await _db
+        .from('orders')
+        .select(kOrderSelect)
+        .order('created_at', ascending: false);
     return rows.map(Order.fromJson).toList();
   }
 
@@ -33,6 +36,9 @@ class SupabaseAdminRepository implements AdminRepository {
 
   @override
   Future<void> setBanned(String userId, bool banned) async {
-    await _db.rpc('admin_set_banned', params: {'p_user_id': userId, 'p_banned': banned});
+    await _db.rpc(
+      'admin_set_banned',
+      params: {'p_user_id': userId, 'p_banned': banned},
+    );
   }
 }

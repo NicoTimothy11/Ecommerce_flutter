@@ -50,7 +50,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
     ref.invalidate(_addressesProvider);
   }
 
-  Future<void> _edit(Address address) async {
+  Future<void> _edit(Address? address) async {
     // go() returns void in go_router 18, so use push() to learn when the form
     // pops; invalidate only when it saved (`true`) so the list rebuilds on return.
     final result = await context.push('/addresses/edit', extra: address);
@@ -84,6 +84,7 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
           return Scaffold(
             appBar: AppBar(title: const Text('Addresses')),
             body: const Center(child: Text('No saved addresses')),
+            floatingActionButton: _addButton(),
           );
         }
 
@@ -101,15 +102,17 @@ class _AddressesScreenState extends ConsumerState<AddressesScreen> {
               );
             },
           ),
-          floatingActionButton: FloatingActionButton(
-            onPressed: () => context.go('/addresses/edit'),
-            tooltip: 'Add address',
-            child: const Icon(Icons.add),
-          ),
+          floatingActionButton: _addButton(),
         );
       },
     );
   }
+
+  Widget _addButton() => FloatingActionButton(
+    onPressed: () => _edit(null),
+    tooltip: 'Add address',
+    child: const Icon(Icons.add),
+  );
 }
 
 class _AddressRow extends StatelessWidget {

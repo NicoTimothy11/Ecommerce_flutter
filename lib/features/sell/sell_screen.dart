@@ -61,7 +61,8 @@ class _SellScreenState extends ConsumerState<SellScreen> {
 
   String? _validateDescription(String? value) {
     if (value == null) return null;
-    if (value.length > 2000) return 'Description must be at most 2000 characters';
+    if (value.length > 2000)
+      return 'Description must be at most 2000 characters';
     return null;
   }
 
@@ -77,8 +78,12 @@ class _SellScreenState extends ConsumerState<SellScreen> {
     final titleError = _validateTitle(_titleController.text);
     final descriptionError = _validateDescription(_descriptionController.text);
     final priceError = _validatePrice(_priceController.text);
-    if (titleError != null || descriptionError != null || priceError != null ||
-        _category == null || _condition == null || _photo == null) {
+    if (titleError != null ||
+        descriptionError != null ||
+        priceError != null ||
+        _category == null ||
+        _condition == null ||
+        _photo == null) {
       setState(() {
         _photoError = null; // cleared below per field if needed
       });
@@ -87,18 +92,23 @@ class _SellScreenState extends ConsumerState<SellScreen> {
 
     setState(() => _busy = true);
     try {
-      final listing = await ref.read(listingRepoProvider).create(NewListing(
-        title: _titleController.text.trim(),
-        description: _descriptionController.text.trim(),
-        price: double.parse(_priceController.text.trim()),
-        category: _category!,
-        condition: _condition!,
-        imagePath: _photo!.path,
-      ));
+      final listing = await ref
+          .read(listingRepoProvider)
+          .create(
+            NewListing(
+              title: _titleController.text.trim(),
+              description: _descriptionController.text.trim(),
+              price: double.parse(_priceController.text.trim()),
+              category: _category!,
+              condition: _condition!,
+              imagePath: _photo!.path,
+            ),
+          );
       ref.invalidate(browseProvider);
       ref.invalidate(myListingsProvider);
       if (!mounted) return;
-      context.go('/listing/${listing.id}');
+      context.go('/');
+      context.push('/listing/${listing.id}');
     } on BannedException {
       setState(() => _busy = false);
       if (!mounted) return;
@@ -108,9 +118,8 @@ class _SellScreenState extends ConsumerState<SellScreen> {
     } catch (_) {
       setState(() => _busy = false);
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Something went wrong')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Something went wrong')));
     }
   }
 
@@ -119,7 +128,8 @@ class _SellScreenState extends ConsumerState<SellScreen> {
     final titleError = _validateTitle(_titleController.text);
     final descriptionError = _validateDescription(_descriptionController.text);
     final priceError = _validatePrice(_priceController.text);
-    final canSubmit = titleError == null &&
+    final canSubmit =
+        titleError == null &&
         descriptionError == null &&
         priceError == null &&
         _category != null &&
@@ -134,8 +144,10 @@ class _SellScreenState extends ConsumerState<SellScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('Create a listing',
-                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold)),
+            const Text(
+              'Create a listing',
+              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 24),
             TextFormField(
               controller: _titleController,
@@ -171,12 +183,13 @@ class _SellScreenState extends ConsumerState<SellScreen> {
               keyboardType: TextInputType.number,
             ),
             const SizedBox(height: 16),
-            const Text('Category', style: TextStyle(fontWeight: FontWeight.bold)),
+            const Text(
+              'Category',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             DropdownButtonFormField<ListingCategory>(
               initialValue: _category,
-              decoration: const InputDecoration(
-                border: OutlineInputBorder(),
-              ),
+              decoration: const InputDecoration(border: OutlineInputBorder()),
               items: ListingCategory.values.map((category) {
                 return DropdownMenuItem(
                   value: category,
@@ -186,7 +199,10 @@ class _SellScreenState extends ConsumerState<SellScreen> {
               onChanged: (category) => setState(() => _category = category),
             ),
             const SizedBox(height: 16),
-            const Text('Condition', style: TextStyle(fontWeight: FontWeight.bold)),
+            const Text(
+              'Condition',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
             SegmentedButton<Condition>(
               emptySelectionAllowed: true,
               segments: Condition.values.map((condition) {
@@ -197,20 +213,27 @@ class _SellScreenState extends ConsumerState<SellScreen> {
               }).toList(),
               selected: _condition != null ? <Condition>{_condition!} : {},
               onSelectionChanged: (selection) {
-                setState(() => _condition = selection.isEmpty ? null : selection.single);
+                setState(
+                  () =>
+                      _condition = selection.isEmpty ? null : selection.single,
+                );
               },
             ),
             const SizedBox(height: 16),
             Row(
               children: [
                 FilledButton.icon(
-                  onPressed: _busy ? null : () => _pickImage(ImageSource.gallery),
+                  onPressed: _busy
+                      ? null
+                      : () => _pickImage(ImageSource.gallery),
                   icon: const Icon(Icons.photo_library),
                   label: const Text('Gallery'),
                 ),
                 const SizedBox(width: 8),
                 FilledButton.icon(
-                  onPressed: _busy ? null : () => _pickImage(ImageSource.camera),
+                  onPressed: _busy
+                      ? null
+                      : () => _pickImage(ImageSource.camera),
                   icon: const Icon(Icons.camera_alt),
                   label: const Text('Camera'),
                 ),
@@ -219,10 +242,10 @@ class _SellScreenState extends ConsumerState<SellScreen> {
             if (_photoError != null)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Text(_photoError!,
-                    style: TextStyle(
-                      color: Theme.of(context).colorScheme.error,
-                    )),
+                child: Text(
+                  _photoError!,
+                  style: TextStyle(color: Theme.of(context).colorScheme.error),
+                ),
               ),
             if (_photo != null)
               Padding(
@@ -245,9 +268,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                 icon: _busy
                     ? const SizedBox.square(
                         dimension: 18,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
+                        child: CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.add),
                 label: const Text('Create listing'),

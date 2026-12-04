@@ -46,7 +46,7 @@ class OrdersScreen extends ConsumerWidget {
                   '${order.items.length} items · ${formatMoney(order.total)}',
                 ),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.go('/orders/${order.id}'),
+                onTap: () => context.push('/orders/${order.id}'),
               );
             },
           );

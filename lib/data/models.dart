@@ -33,12 +33,12 @@ class Profile {
   final bool isBanned;
 
   factory Profile.fromJson(Map<String, dynamic> j) => Profile(
-        id: j['id'] as String,
-        displayName: j['display_name'] as String,
-        avatarUrl: j['avatar_url'] as String?,
-        role: Role.values.byName(j['role'] as String),
-        isBanned: j['is_banned'] as bool,
-      );
+    id: j['id'] as String,
+    displayName: j['display_name'] as String,
+    avatarUrl: j['avatar_url'] as String?,
+    role: Role.values.byName(j['role'] as String),
+    isBanned: j['is_banned'] as bool,
+  );
 }
 
 class Listing {
@@ -90,18 +90,18 @@ class Listing {
 
   /// Same shape fromJson reads, so the SQLite cache round-trips.
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'seller_id': sellerId,
-        'seller': {'display_name': sellerName, 'avatar_url': sellerAvatarUrl},
-        'title': title,
-        'description': description,
-        'price': price,
-        'category': category.name,
-        'condition': condition.db,
-        'image_url': imageUrl,
-        'status': status.name,
-        'created_at': createdAt.toIso8601String(),
-      };
+    'id': id,
+    'seller_id': sellerId,
+    'seller': {'display_name': sellerName, 'avatar_url': sellerAvatarUrl},
+    'title': title,
+    'description': description,
+    'price': price,
+    'category': category.name,
+    'condition': condition.db,
+    'image_url': imageUrl,
+    'status': status.name,
+    'created_at': createdAt.toIso8601String(),
+  };
 }
 
 class NewListing {
@@ -146,22 +146,22 @@ class CartItem {
   final DateTime addedAt;
 
   factory CartItem.fromRow(Map<String, Object?> r) => CartItem(
-        listingId: r['listing_id'] as String,
-        sellerId: r['seller_id'] as String,
-        title: r['title'] as String,
-        price: (r['price'] as num).toDouble(),
-        imageUrl: r['image_url'] as String?,
-        addedAt: DateTime.fromMillisecondsSinceEpoch(r['added_at'] as int),
-      );
+    listingId: r['listing_id'] as String,
+    sellerId: r['seller_id'] as String,
+    title: r['title'] as String,
+    price: (r['price'] as num).toDouble(),
+    imageUrl: r['image_url'] as String?,
+    addedAt: DateTime.fromMillisecondsSinceEpoch(r['added_at'] as int),
+  );
 
   Map<String, Object?> toRow() => {
-        'listing_id': listingId,
-        'seller_id': sellerId,
-        'title': title,
-        'price': price,
-        'image_url': imageUrl,
-        'added_at': addedAt.millisecondsSinceEpoch,
-      };
+    'listing_id': listingId,
+    'seller_id': sellerId,
+    'title': title,
+    'price': price,
+    'image_url': imageUrl,
+    'added_at': addedAt.millisecondsSinceEpoch,
+  };
 }
 
 class Address {
@@ -186,29 +186,33 @@ class Address {
   final bool isDefault;
 
   factory Address.fromJson(Map<String, dynamic> j) => Address(
-        id: j['id'] as String,
-        label: j['label'] as String,
-        recipientName: j['recipient_name'] as String,
-        phone: j['phone'] as String,
-        street: j['street'] as String,
-        city: j['city'] as String,
-        postalCode: j['postal_code'] as String,
-        isDefault: j['is_default'] as bool,
-      );
+    id: j['id'] as String,
+    label: j['label'] as String,
+    recipientName: j['recipient_name'] as String,
+    phone: j['phone'] as String,
+    street: j['street'] as String,
+    city: j['city'] as String,
+    postalCode: j['postal_code'] as String,
+    isDefault: j['is_default'] as bool,
+  );
 
   /// Editable columns only. id and is_default are never sent from here.
   Map<String, dynamic> toFields() => {
-        'label': label,
-        'recipient_name': recipientName,
-        'phone': phone,
-        'street': street,
-        'city': city,
-        'postal_code': postalCode,
-      };
+    'label': label,
+    'recipient_name': recipientName,
+    'phone': phone,
+    'street': street,
+    'city': city,
+    'postal_code': postalCode,
+  };
 }
 
 class CardInput {
-  const CardInput({required this.number, required this.expiry, required this.cvv});
+  const CardInput({
+    required this.number,
+    required this.expiry,
+    required this.cvv,
+  });
   final String number;
   final String expiry;
   final String cvv;
@@ -234,7 +238,8 @@ class OrderItem {
   final bool reviewed;
 
   factory OrderItem.fromJson(Map<String, dynamic> j) {
-    final r = j['reviews']; // object, null, or list depending on PostgREST version
+    final r =
+        j['reviews']; // object, null, or list depending on PostgREST version
     return OrderItem(
       id: j['id'] as String,
       listingId: j['listing_id'] as String,
@@ -277,21 +282,21 @@ class Order {
   final List<OrderItem> items;
 
   factory Order.fromJson(Map<String, dynamic> j) => Order(
-        id: j['id'] as String,
-        buyerId: j['buyer_id'] as String,
-        total: _num(j['total']),
-        cardBrand: j['card_brand'] as String,
-        cardLast4: j['card_last4'] as String,
-        shipRecipientName: j['ship_recipient_name'] as String,
-        shipPhone: j['ship_phone'] as String,
-        shipStreet: j['ship_street'] as String,
-        shipCity: j['ship_city'] as String,
-        shipPostalCode: j['ship_postal_code'] as String,
-        createdAt: DateTime.parse(j['created_at'] as String),
-        items: ((j['order_items'] as List?) ?? const [])
-            .map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
-            .toList(),
-      );
+    id: j['id'] as String,
+    buyerId: j['buyer_id'] as String,
+    total: _num(j['total']),
+    cardBrand: j['card_brand'] as String,
+    cardLast4: j['card_last4'] as String,
+    shipRecipientName: j['ship_recipient_name'] as String,
+    shipPhone: j['ship_phone'] as String,
+    shipStreet: j['ship_street'] as String,
+    shipCity: j['ship_city'] as String,
+    shipPostalCode: j['ship_postal_code'] as String,
+    createdAt: DateTime.parse(j['created_at'] as String),
+    items: ((j['order_items'] as List?) ?? const [])
+        .map((e) => OrderItem.fromJson(e as Map<String, dynamic>))
+        .toList(),
+  );
 }
 
 class Review {
@@ -332,6 +337,8 @@ class SellerRating {
   final double average;
   final int count;
 
-  factory SellerRating.fromJson(Map<String, dynamic> j) =>
-      SellerRating(average: _num(j['average']), count: j['review_count'] as int);
+  factory SellerRating.fromJson(Map<String, dynamic> j) => SellerRating(
+    average: _num(j['average']),
+    count: j['review_count'] as int,
+  );
 }

@@ -8,10 +8,6 @@ import '../../data/providers.dart';
 
 /// My profile: avatar/name header, settings tiles, and the My Listings section.
 /// Bottom-nav tab at /profile. All navigation is by string path.
-final _myListingsProvider =
-    FutureProvider.family<List<Listing>, String>((ref, sellerId) async {
-  return ref.watch(listingRepoProvider).bySeller(sellerId, activeOnly: false);
-});
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -71,7 +67,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
     if (confirmed != true || !mounted) return;
     await ref.read(listingRepoProvider).remove(listing.id);
     if (!mounted) return;
-    ref.invalidate(_myListingsProvider(profile.id));
+    ref.invalidate(myListingsProvider(profile.id));
     ref.invalidate(browseProvider);
   }
 
@@ -116,7 +112,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
             );
           }
 
-          final listingsAsync = ref.watch(_myListingsProvider(profile.id));
+          final listingsAsync = ref.watch(myListingsProvider(profile.id));
 
           return ListView(
             children: [
@@ -140,19 +136,19 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 leading: const Icon(Icons.receipt_long),
                 title: const Text('My Orders'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.go('/orders'),
+                onTap: () => context.push('/orders'),
               ),
               ListTile(
                 leading: const Icon(Icons.location_on),
                 title: const Text('My Addresses'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.go('/addresses'),
+                onTap: () => context.push('/addresses'),
               ),
               ListTile(
                 leading: const Icon(Icons.rate_review),
                 title: const Text('Reviews about me'),
                 trailing: const Icon(Icons.chevron_right),
-                onTap: () => context.go('/seller/${profile.id}'),
+                onTap: () => context.push('/seller/${profile.id}'),
               ),
               ListTile(
                 leading: const Icon(Icons.logout),
@@ -179,7 +175,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                       const SizedBox(height: 12),
                       FilledButton(
                         onPressed: () =>
-                            ref.invalidate(_myListingsProvider(profile.id)),
+                            ref.invalidate(myListingsProvider(profile.id)),
                         child: const Text('Retry'),
                       ),
                     ],
@@ -187,7 +183,9 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                 ),
                 data: (listings) {
                   if (listings.isEmpty) {
-                    return const Center(child: Text('You have no listings yet.'));
+                    return const Center(
+                      child: Text('You have no listings yet.'),
+                    );
                   }
 
                   return Column(
@@ -215,7 +213,10 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> {
                             ),
                             if (listing.status == ListingStatus.active)
                               IconButton(
-                                icon: const Icon(Icons.delete_outline, size: 20),
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  size: 20,
+                                ),
                                 tooltip: 'Remove',
                                 onPressed: () =>
                                     _removeListing(profile, listing),

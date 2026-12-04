@@ -45,7 +45,9 @@ void main() {
     expect(find.byType(SnackBar), findsOneWidget);
   });
 
-  testWidgets('email form validates, then shows the sign-in error', (tester) async {
+  testWidgets('email form validates, then shows the sign-in error', (
+    tester,
+  ) async {
     await tester.pumpWidget(
       ProviderScope(
         overrides: [authRepoProvider.overrideWithValue(_ThrowingAuthRepo())],

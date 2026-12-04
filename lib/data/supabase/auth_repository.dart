@@ -15,7 +15,11 @@ class SupabaseAuthRepository implements AuthRepository {
       _db.auth.onAuthStateChange.asyncMap<Profile?>((state) async {
         final user = state.session?.user;
         if (user == null) return null;
-        final row = await _db.from('profiles').select().eq('id', user.id).single();
+        final row = await _db
+            .from('profiles')
+            .select()
+            .eq('id', user.id)
+            .single();
         return Profile.fromJson(row);
       });
 
@@ -30,17 +34,22 @@ class SupabaseAuthRepository implements AuthRepository {
 
   @override
   Future<void> signInWithEmail(String email, String password) => _guard(
-      () => _db.auth.signInWithPassword(email: email.trim(), password: password));
+    () => _db.auth.signInWithPassword(email: email.trim(), password: password),
+  );
 
   @override
-  Future<void> signUpWithEmail(String email, String password) => _guard(() async {
-        final res = await _db.auth.signUp(email: email.trim(), password: password);
-        if (res.session == null) {
-          throw AuthFailedException(
-              'Account created, but Supabase still requires email confirmation. '
-              'Turn off "Confirm email" under Authentication > Providers > Email.');
-        }
-      });
+  Future<void> signUpWithEmail(
+    String email,
+    String password,
+  ) => _guard(() async {
+    final res = await _db.auth.signUp(email: email.trim(), password: password);
+    if (res.session == null) {
+      throw AuthFailedException(
+        'Account created, but Supabase still requires email confirmation. '
+        'Turn off "Confirm email" under Authentication > Providers > Email.',
+      );
+    }
+  });
 
   Future<void> _guard(Future<void> Function() body) async {
     try {
