@@ -19,7 +19,7 @@ Rule: **never change a model or an interface in `contract.md` without telling th
 |---|---|---|
 | Day 1, hour 0–1 | With FE: create the project, paste the shared files | §0 |
 | Day 1, hour 1–3 | Supabase project, Google OAuth, SQL 01–05 | §1–§6 |
-| Day 1, hour 3–4 | Seed data, run the verification script | §7, §9 |
+| Day 1, hour 3–4 | Seed data, status check, verification script | §7, §8b, §9 |
 | Day 1, hour 4–6 | Android setup, then paste all Dart files and run `flutter analyze` | §10–§18 |
 | Day 1, hour 6–8 | Card test, make the Admin, test each repository on a device → **Handoff 1** | §8, §15, §19 |
 | Day 2, hour 0–3 | Fix whatever the FE finds while switching screens to real data → **Handoff 2** | §19 |
@@ -722,7 +722,10 @@ grant  execute on function public.admin_set_banned(uuid, boolean)     to authent
 ## §6 SQL 05 — Storage for Listing photos
 ~~~sql
 insert into storage.buckets (id, name, public)
-values ('listing-images', 'listing-images', true);
+values ('listing-images', 'listing-images', true)
+on conflict (id) do nothing;
+
+drop policy if exists "listing-images: upload own folder" on storage.objects;
 
 -- Upload only into a folder named after your own user id: <uid>/<file>.jpg
 create policy "listing-images: upload own folder" on storage.objects
@@ -796,6 +799,77 @@ Sign in once in the app with the Admin's Google account first (that creates its 
 ~~~sql
 update public.profiles set role = 'admin'
 where id = (select id from auth.users where email = 'ADMIN-EMAIL-HERE');
+~~~
+
+## §8b Already ran the SQL? Check before re-running
+SQL 01–07 has **not changed** since the first version of this plan, so you don't need to run it again. Running a script a second time fails with "already exists". Because the SQL Editor runs each query as one transaction, that failed run **changed nothing**. The one exception is the seed (§7): it has no "already exists" check, so a second run adds duplicate Listings and Reviews.
+
+- [ ] Run this status check. Every column should match its name:
+  ~~~sql
+  select
+    (select count(*) from pg_tables where schemaname = 'public'
+       and tablename in ('profiles','listings','addresses','orders','order_items','reviews'))  as tables_expect_6,
+    (select count(*) from pg_views where schemaname = 'public' and viewname = 'seller_ratings')  as view_expect_1,
+    (select count(*) from pg_proc where pronamespace = 'public'::regnamespace
+       and proname in ('handle_new_user','is_admin','is_banned','checkout','admin_set_banned')) as functions_expect_5,
+    (select count(*) from pg_trigger where tgname = 'on_auth_user_created')                     as trigger_expect_1,
+    (select count(*) from pg_policies where schemaname = 'public')                              as policies_expect_11,
+    (select count(*) from storage.buckets where id = 'listing-images')                          as bucket_expect_1,
+    (select count(*) from pg_policies where schemaname = 'storage'
+       and policyname = 'listing-images: upload own folder')                                    as storage_policy_expect_1,
+    (select count(*) from public.profiles where id::text like '00000000-0000-0000-0000-%')      as fake_sellers_expect_5,
+    (select count(*) from public.listings where seller_id::text like '00000000-0000-0000-0000-%') as seed_listings_expect_18,
+    (select count(*) from public.reviews where order_item_id is null)                           as seed_reviews_expect_15,
+    (select count(*) from auth.users u where not exists (select 1 from public.profiles p where p.id = u.id)) as users_without_profile_expect_0;
+  ~~~
+- [ ] **What to do when a number is off:**
+
+| Column off | Run |
+|---|---|
+| `seed_listings` = 36 or `seed_reviews` = 30 (seed ran twice) | **Fix A** |
+| `users_without_profile` > 0 (someone signed in before §3 existed) | **Fix B** |
+| Anything else (a table, function, policy or bucket is missing) | **Fix C** (start over), then §2–§7 again, then §8 |
+
+**Fix A — remove duplicate seed rows** (keeps one copy of each, and never deletes a Listing that was already bought):
+~~~sql
+delete from public.listings l
+using (
+  select id, row_number() over (partition by seller_id, title order by created_at desc) as rn
+  from public.listings
+  where seller_id::text like '00000000-0000-0000-0000-%'
+) d
+where l.id = d.id and d.rn > 1
+  and not exists (select 1 from public.order_items oi where oi.listing_id = l.id);
+
+delete from public.reviews r
+using (
+  select id, row_number() over (partition by seller_id, reviewer_id, comment order by created_at) as rn
+  from public.reviews
+  where order_item_id is null
+) d
+where r.id = d.id and d.rn > 1;
+~~~
+
+**Fix B — create missing Profiles for existing Google users:**
+~~~sql
+insert into public.profiles (id, display_name, avatar_url)
+select id,
+       left(coalesce(raw_user_meta_data->>'full_name', raw_user_meta_data->>'name', split_part(email, '@', 1), 'New user'), 50),
+       coalesce(raw_user_meta_data->>'avatar_url', raw_user_meta_data->>'picture')
+from auth.users
+on conflict (id) do nothing;
+~~~
+
+**Fix C — start over** (**deletes all marketplace data**: Listings, Orders, Addresses, Reviews, Profiles. Google accounts in Authentication stay). Run it, then §2, §3, §4, §5, §6, §7 in order, then **Fix B**, then §8:
+~~~sql
+drop trigger if exists on_auth_user_created on auth.users;
+drop view if exists public.seller_ratings;
+drop table if exists public.reviews, public.order_items, public.orders,
+                     public.addresses, public.listings, public.profiles cascade;
+drop function if exists public.handle_new_user(), public.is_admin(), public.is_banned(),
+                        public.checkout(uuid[], uuid, text, text), public.admin_set_banned(uuid, boolean);
+drop policy if exists "listing-images: upload own folder" on storage.objects;
+-- The bucket itself stays: §6 skips it if it already exists.
 ~~~
 
 ## §9 Verification script (run before Handoff 1)
