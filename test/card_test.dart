@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:marketplace/core/card.dart';
+import 'package:ecommerce_flutter/core/card.dart';
 
 void main() {
   final now = DateTime(2026, 12, 4);
