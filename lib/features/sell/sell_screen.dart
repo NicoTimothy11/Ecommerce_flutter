@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/format.dart';
 import '../../data/exceptions.dart';
 import '../../data/models.dart';
 import '../../data/providers.dart';
@@ -163,7 +164,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
               controller: _priceController,
               decoration: InputDecoration(
                 labelText: 'Price',
-                prefixText: '\$',
+                prefixText: currencySymbol,
                 errorText: priceError,
                 border: const OutlineInputBorder(),
               ),
