@@ -1,8 +1,17 @@
 import 'package:material_ui/material_ui.dart';
 
-void main() {
-  runApp(const MyApp());
+
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  if (!useFakes) {
+    await Supabase.initialize(
+      url: const String.fromEnvironment('SUPABASE_URL'),
+      anonKey: const String.fromEnvironment('SUPABASE_ANON_KEY'),
+    );
+  }
+  runApp(const ProviderScope(child: App()));
 }
+
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
