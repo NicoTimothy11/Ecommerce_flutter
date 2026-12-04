@@ -151,9 +151,11 @@ class _AddressRow extends StatelessWidget {
                 case 'edit':
                   onEdit(address);
                 case 'set_default':
-                  await onSetDefault(address.id!);
+                  final id = address.id;
+                  if (id != null) await onSetDefault(id);
                 case 'delete':
-                  await onDelete(address.id!);
+                  final id = address.id;
+                  if (id != null) await onDelete(id);
               }
             },
           ),
