@@ -43,13 +43,16 @@ class FakeAuthRepository implements AuthRepository {
     await Future.delayed(fakeDelay);
     final current = _profile;
     if (current == null) return;
-    _profile = Profile(
+    final updated = Profile(
       id: current.id,
       displayName: name,
       avatarUrl: current.avatarUrl,
       role: current.role,
       isBanned: current.isBanned,
     );
+    final index = _store.profiles.indexWhere((p) => p.id == current.id);
+    if (index >= 0) _store.profiles[index] = updated;
+    _profile = updated;
     _controller.add(_profile);
   }
 }

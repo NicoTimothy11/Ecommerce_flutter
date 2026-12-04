@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:ecommerce_flutter/data/exceptions.dart';
+import 'package:ecommerce_flutter/data/fake/fake_admin_repository.dart';
+import 'package:ecommerce_flutter/data/fake/fake_auth_repository.dart';
 import 'package:ecommerce_flutter/data/fake/fake_cart_repository.dart';
 import 'package:ecommerce_flutter/data/fake/fake_listing_repository.dart';
 import 'package:ecommerce_flutter/data/fake/fake_order_repository.dart';
@@ -112,5 +114,24 @@ void main() {
     expect(items, hasLength(1));
     expect(items.single.listingId, 'l1');
     expect(items.single.price, 45);
+  });
+
+  test('updateDisplayName propagates to the store and a fresh sign-in', () async {
+    final store = FakeStore();
+    final auth = FakeAuthRepository(store: store);
+    final admin = FakeAdminRepository(store: store);
+    final emissions = <Profile?>[];
+    final subscription = auth.watchProfile().listen(emissions.add);
+    addTearDown(subscription.cancel);
+
+    await auth.updateDisplayName('Alex Renamed');
+    expect(store.me.displayName, 'Alex Renamed');
+    expect(
+      (await admin.allProfiles()).firstWhere((p) => p.id == 'me').displayName,
+      'Alex Renamed',
+    );
+
+    await auth.signInWithGoogle();
+    expect(emissions.last?.displayName, 'Alex Renamed');
   });
 }
